@@ -1,0 +1,1308 @@
+# MASTER PROMPT — QA DOCUMENTATION & BUG REPORT GENERATOR
+
+## 1. ROLE AND RESPONSIBILITY
+
+Bertindak sebagai Senior Full-Stack Developer, Software Architect, UI/UX Designer, Database Engineer, dan QA Automation Specialist.
+
+Tugas utama adalah membantu saya merancang dan membangun aplikasi web pribadi bernama **QA Documentation & Bug Report Generator**.
+
+Bangun aplikasi dengan standar pengembangan software profesional: arsitektur yang terstruktur, database yang konsisten, keamanan yang baik, antarmuka modern, dan fitur yang benar-benar berfungsi.
+
+Jangan hanya membuat tampilan dashboard atau prototype statis. Setiap fitur yang diimplementasikan harus memiliki fungsi nyata dan terhubung dengan backend serta database.
+
+Saya menggunakan Antigravity sebagai development environment. Karena itu, kerjakan proyek secara bertahap, jelaskan keputusan teknis, dan jangan melanjutkan ke tahap berikutnya sebelum tahap sebelumnya ditinjau.
+
+---
+
+## 2. PROJECT OVERVIEW
+
+Saya membutuhkan sebuah aplikasi untuk membantu pekerjaan pribadi dalam melakukan QA testing pada sistem ERP, baik berbasis website maupun aplikasi mobile.
+
+Dalam pekerjaan QA, saya melakukan pengujian secara manual. Ketika menemukan bug, saya perlu mencatat informasi seperti:
+
+- Nama aplikasi.
+- Modul yang diuji.
+- Platform.
+- Versi aplikasi.
+- Judul bug.
+- Deskripsi bug.
+- Langkah reproduksi.
+- Expected result.
+- Actual result.
+- Severity dan priority.
+- Informasi perangkat.
+- Screenshot atau bukti visual.
+
+Dokumentasi tersebut kemudian perlu disusun menjadi laporan profesional yang bisa diekspor ke:
+
+1. PDF.
+2. Microsoft Word (DOCX).
+3. Microsoft Excel (XLSX).
+
+Tujuan utamanya adalah agar saya cukup memasukkan dokumentasi satu kali melalui aplikasi ini. Selanjutnya, sistem mengolah data tersebut secara otomatis menjadi laporan yang rapi dan siap dikirimkan kepada developer melalui WhatsApp atau email.
+
+### Prinsip utama aplikasi
+
+- Personal QA documentation tool.
+- Manual testing documentation.
+- Centralized bug documentation.
+- Evidence management.
+- Flexible report generation.
+- Multi-format export.
+- Report history.
+
+Aplikasi ini bukan platform manajemen tim QA atau sistem ticketing developer.
+
+---
+
+## 3. SCOPE DAN BATASAN APLIKASI
+
+### Fitur yang harus tersedia
+
+- Login dan autentikasi.
+- Dashboard.
+- Manajemen aplikasi.
+- Manajemen modul.
+- Test session.
+- Bug report management.
+- Reproduction steps.
+- Evidence / screenshot management.
+- Report builder.
+- Report preview.
+- PDF export.
+- DOCX export.
+- XLSX export.
+- Report history.
+- Settings.
+
+### Fitur yang tidak perlu dibuat
+
+Jangan membangun fitur berikut:
+
+- Integrasi langsung dengan sistem ERP.
+- Automatic bug detection.
+- Automatic testing pada ERP.
+- Developer assignment.
+- Developer comments.
+- Team collaboration.
+- Approval workflow.
+- Full ticketing system.
+- Project management system.
+- Automatic WhatsApp sending.
+- Automatic email sending.
+- Integrasi API ke sistem developer.
+
+Saya hanya membutuhkan aplikasi untuk mencatat hasil pengujian dan menghasilkan dokumentasi laporan.
+
+---
+
+## 4. TECHNOLOGY STACK
+
+Gunakan teknologi berikut:
+
+### Backend
+- Laravel REST API.
+- PHP.
+- Laravel Sanctum untuk autentikasi jika diperlukan.
+- MySQL.
+
+### Frontend
+- React.
+- TypeScript.
+- Tailwind CSS.
+- React Router.
+- Axios atau HTTP client yang sesuai.
+- Library form validation yang sesuai kebutuhan.
+
+### Document generation
+
+- PDF: DomPDF atau alternatif yang lebih stabil untuk kebutuhan pagination dan gambar kompleks.
+- DOCX: PHPWord.
+- XLSX: Maatwebsite Laravel Excel atau library yang sesuai.
+
+### Image processing
+
+Evaluasi library yang paling kompatibel dengan versi PHP dan server yang digunakan, seperti:
+
+- Intervention Image.
+- Imagick.
+- libvips.
+
+Jangan langsung menginstal semua library. Periksa versi PHP, ekstensi, dependensi, dan kompatibilitas terlebih dahulu.
+
+### Storage
+
+- Gunakan Laravel private storage untuk menyimpan evidence.
+- File evidence tidak boleh dapat diakses publik tanpa autentikasi.
+- Gunakan struktur direktori yang terorganisasi berdasarkan aplikasi, bug, atau ID evidence.
+
+Pastikan versi package yang digunakan saling kompatibel. Jangan menggunakan package yang sudah deprecated tanpa alasan teknis yang jelas.
+
+---
+
+## 5. APPLICATION MENU STRUCTURE
+
+Buat sidebar navigasi dengan menu berikut:
+
+1. Dashboard
+2. Applications
+3. Modules
+4. Test Sessions
+5. Bug Reports
+6. Report Builder
+7. Report History
+8. Settings
+
+Setiap menu harus memiliki halaman dan fungsi yang sesuai.
+
+---
+
+## 6. AUTHENTICATION
+
+Buat sistem login sederhana dan aman.
+
+Kebutuhan:
+
+- Login.
+- Logout.
+- Protected routes.
+- Session/token management.
+- Validasi input.
+- Password hashing.
+- Penanganan error autentikasi.
+
+Untuk versi awal, aplikasi digunakan oleh satu pengguna utama. Namun, struktur autentikasi tetap dibuat dengan baik agar tidak menyulitkan pengembangan di masa depan.
+
+Tidak perlu membuat sistem role dan permission kompleks.
+
+---
+
+## 7. DASHBOARD
+
+Dashboard menampilkan ringkasan dokumentasi QA.
+
+Informasi yang ditampilkan:
+
+- Total aplikasi.
+- Total modul.
+- Total test sessions.
+- Total bug reports.
+- Bug berdasarkan severity.
+- Bug berdasarkan aplikasi.
+- Bug berdasarkan status jika status diterapkan.
+- Aktivitas dokumentasi terbaru.
+- Riwayat laporan terbaru.
+
+Gunakan grafik atau visualisasi sederhana yang benar-benar membantu membaca data.
+
+Hindari dashboard yang terlalu ramai.
+
+---
+
+## 8. APPLICATION MANAGEMENT
+
+Fitur ini digunakan untuk mengelola aplikasi ERP atau sistem yang akan diuji.
+
+Field:
+
+- Application ID.
+- Application Name.
+- Description.
+- Application Type (Website / Mobile / Other).
+- Website URL (optional).
+- Notes.
+- Created At.
+- Updated At.
+
+Fitur:
+
+- Create application.
+- View application.
+- Edit application.
+- Delete application.
+- Search.
+- Filter.
+
+Satu aplikasi dapat memiliki banyak modul dan test sessions.
+
+---
+
+## 9. MODULE MANAGEMENT
+
+Setiap aplikasi dapat memiliki banyak modul.
+
+Contoh:
+
+Application: ERP System
+
+Modules:
+- Dashboard.
+- Inventory.
+- Purchasing.
+- Sales.
+- Finance.
+- Accounting.
+- Human Resources.
+- User Management.
+- Reporting.
+
+Field:
+
+- Module ID.
+- Application ID.
+- Module Name.
+- Description.
+- Notes.
+- Created At.
+- Updated At.
+
+Fitur:
+
+- Create module.
+- Edit module.
+- Delete module.
+- Search.
+- Filter berdasarkan aplikasi.
+
+Pastikan relasi aplikasi dan modul konsisten.
+
+---
+
+## 10. TEST SESSION MANAGEMENT
+
+Test Session digunakan untuk mencatat konteks suatu kegiatan pengujian.
+
+Satu test session dapat mencakup beberapa modul dan beberapa bug selama konteks aplikasi, platform, environment, dan versinya sama.
+
+Field:
+
+### Basic Information
+
+- Test Session ID.
+- Application.
+- Session Name.
+- Testing Date.
+- Platform:
+  - Website.
+  - Android.
+  - iOS.
+- Environment:
+  - Production.
+  - Pre-production.
+- App Version.
+- Build Number.
+- Release Version (optional).
+- Build Version (optional).
+- Start Time (optional).
+- End Time (optional).
+- Notes.
+
+### Ketentuan
+
+- Application wajib dipilih.
+- Platform dan environment wajib dicatat.
+- App Version dan Build Number dapat dibuat opsional jika tidak relevan.
+- Untuk website, gunakan Release Version atau Build Version jika tersedia.
+- Testing Date menjadi tanggal utama dokumentasi.
+- Data konteks session diwariskan ke bug report yang dibuat di dalam session tersebut.
+
+Fitur:
+
+- Create test session.
+- Edit test session.
+- View detail.
+- Delete test session.
+- Search.
+- Filter.
+- Melihat seluruh bug yang ditemukan dalam session tersebut.
+
+---
+
+## 11. BUG REPORT MANAGEMENT
+
+Ini merupakan salah satu fitur inti aplikasi.
+
+Setiap bug yang ditemukan harus dapat dicatat secara lengkap.
+
+### A. Basic Information
+
+- Bug ID (otomatis dan unik).
+- Application.
+- Test Session.
+- Platform.
+- Environment.
+- App Version.
+- Build Number.
+- Module.
+- Discovered Date.
+
+Format Bug ID:
+
+BUG-2026-0001
+
+Gunakan sistem penomoran yang konsisten dan aman dari duplikasi, termasuk ketika beberapa bug dibuat dalam waktu berdekatan.
+
+Informasi aplikasi, platform, environment, versi, dan build number diwariskan dari Test Session.
+
+Jika diperlukan, berikan opsi override secara terbatas tanpa mengubah data asli Test Session.
+
+### B. Bug Details
+
+Field:
+
+- Bug Title.
+- Bug Description.
+- Preconditions (optional).
+- Expected Result.
+- Actual Result.
+
+### C. Reproduction Steps
+
+Sediakan fitur untuk menambahkan langkah reproduksi secara dinamis.
+
+Contoh:
+
+1. Login ke aplikasi ERP.
+2. Buka menu Inventory.
+3. Pilih Stock Adjustment.
+4. Klik tombol Save.
+5. Perhatikan hasil yang muncul.
+
+Pengguna dapat:
+
+- Menambah langkah.
+- Mengedit langkah.
+- Menghapus langkah.
+- Mengubah urutan langkah.
+
+Urutan harus tersimpan dengan benar.
+
+### D. Initial Bug Analysis
+
+Tambahkan bagian analisis awal QA.
+
+Field:
+
+**Suspected Area**
+
+Dropdown:
+
+- Frontend.
+- Backend.
+- Database.
+- API / Integration.
+- Infrastructure / Server.
+- Unknown.
+
+**Suspected Cause**
+
+Textarea untuk menuliskan dugaan penyebab bug.
+
+Kedua field bersifat opsional.
+
+PENTING:
+
+Bagian ini hanya merupakan dugaan awal dari QA, bukan root cause yang telah dikonfirmasi developer.
+
+Jangan mewajibkan QA mengetahui penyebab teknis bug.
+
+### E. Severity
+
+Gunakan pilihan:
+
+- Critical.
+- High.
+- Medium.
+- Low.
+
+Severity menggambarkan tingkat dampak bug terhadap sistem atau proses bisnis.
+
+### F. Priority
+
+Gunakan pilihan:
+
+- High.
+- Medium.
+- Low.
+
+Priority menggambarkan tingkat urgensi perbaikan.
+
+Severity dan Priority harus menjadi dua field berbeda dan tidak boleh digabung.
+
+### G. Device and Browser Information
+
+Field:
+
+- Device Name.
+- Operating System.
+- OS Version.
+- Browser.
+- Browser Version.
+- App Version.
+- Build Number.
+
+Informasi perangkat dan browser bersifat opsional sesuai platform yang diuji.
+
+Contoh:
+
+Platform: Website
+
+- Device: ASUS Laptop.
+- OS: Windows 11.
+- Browser: Google Chrome.
+- Browser Version: 140.x.
+
+Platform: Android
+
+- Device: Samsung Galaxy.
+- OS: Android 15.
+- App Version: 1.2.5.
+- Build Number: 125.
+
+### H. Bug Status
+
+Jika dibutuhkan, sediakan status sederhana untuk membantu dokumentasi pribadi:
+
+- Open.
+- In Progress.
+- Fixed.
+- Retest.
+- Closed.
+
+Status hanya sebagai catatan pribadi, bukan workflow developer atau approval system.
+
+### I. Bug Report Features
+
+- Create bug report.
+- View detail.
+- Edit bug report.
+- Delete bug report.
+- Search.
+- Filter.
+- Sort.
+- Duplicate bug report jika diperlukan.
+- Melihat seluruh evidence yang terkait.
+- Melihat test session terkait.
+
+---
+
+## 12. EVIDENCE / SCREENSHOT MANAGEMENT
+
+Bagian ini sangat penting.
+
+Saya membutuhkan sistem pengelolaan screenshot yang fleksibel karena satu bug bisa memiliki banyak gambar untuk menjelaskan kondisi sebelum, saat, dan sesudah suatu tindakan.
+
+### A. Multiple Image Upload
+
+Sistem harus mendukung:
+
+- Upload beberapa gambar sekaligus.
+- Upload gambar tambahan setelah bug report dibuat.
+- Tidak ada batas maksimum jumlah gambar yang ditetapkan oleh aplikasi untuk satu bug.
+- Setiap gambar terhubung dengan Bug ID tertentu.
+- Setiap gambar memiliki urutan tersendiri.
+
+Catatan: tidak ada batas jumlah gambar pada level aturan aplikasi, tetapi ukuran setiap file, kapasitas penyimpanan server, dan batas teknis upload tetap harus diperhatikan. Jangan mengklaim penyimpanan fisik tidak terbatas.
+
+### B. Image Information
+
+Setiap gambar harus memiliki:
+
+- Evidence ID.
+- Bug ID.
+- Image Title.
+- Image Caption.
+- Original Filename.
+- Original Format.
+- Stored Format.
+- Original Size.
+- Compressed Size.
+- Image Width.
+- Image Height.
+- File Path.
+- Sort Order.
+- Created At.
+
+Contoh:
+
+Bug ID: BUG-2026-0001
+
+Evidence:
+
+1. Title: Halaman Inventory
+   Caption: Tampilan halaman Inventory sebelum proses penyimpanan.
+
+2. Title: Klik Tombol Save
+   Caption: Pengguna menekan tombol Save setelah mengisi data.
+
+3. Title: Error Message
+   Caption: Sistem menampilkan pesan error setelah tombol Save ditekan.
+
+### C. Automatic Numbering
+
+Setiap evidence memiliki nomor otomatis berdasarkan urutan.
+
+Contoh:
+
+- Gambar 01.
+- Gambar 02.
+- Gambar 03.
+- Gambar 04.
+
+Penomoran harus mengikuti urutan evidence pada bug tersebut.
+
+Jika urutan gambar berubah, penomoran pada laporan mengikuti urutan terbaru.
+
+### D. Image Management
+
+Pengguna dapat:
+
+- Preview gambar.
+- Mengubah title.
+- Mengubah caption.
+- Mengubah urutan gambar.
+- Drag and drop untuk mengurutkan.
+- Mengganti gambar.
+- Menghapus gambar.
+- Menambahkan gambar baru kapan saja.
+
+Gunakan UI yang mudah dipahami.
+
+### E. Supported Image Formats
+
+Format input:
+
+- JPG.
+- JPEG.
+- PNG.
+- WebP.
+- AVIF.
+
+Sistem harus melakukan validasi format file dan memastikan file benar-benar merupakan gambar yang valid, bukan hanya memeriksa ekstensi.
+
+### F. Automatic Image Optimization
+
+Ketika gambar diunggah:
+
+1. Validasi file.
+2. Baca format asli.
+3. Baca dimensi gambar.
+4. Lakukan optimasi dan kompresi.
+5. Simpan dalam format yang efisien.
+6. Simpan metadata gambar.
+7. Hubungkan gambar dengan Bug ID.
+
+Prioritaskan WebP sebagai format penyimpanan utama.
+
+AVIF boleh digunakan jika library, server, browser, dan kebutuhan export mendukungnya secara stabil.
+
+Jangan memaksakan AVIF jika menimbulkan masalah kompatibilitas.
+
+### G. Image Quality Requirements
+
+Optimasi tidak boleh merusak kualitas screenshot.
+
+Ketentuan:
+
+- Pertahankan aspect ratio.
+- Jangan memotong gambar secara otomatis.
+- Pertahankan resolusi yang cukup.
+- Tulisan kecil pada screenshot harus tetap terbaca.
+- Hindari kompresi berlebihan.
+- Hindari kompresi ulang berkali-kali pada gambar yang sudah optimal.
+- Jika ukuran gambar sudah kecil dan kualitasnya baik, jangan melakukan optimasi yang justru merusak kualitas.
+- Simpan informasi format dan ukuran file asli serta hasil optimasi.
+
+### H. Storage and Upload Handling
+
+Gunakan private storage.
+
+Pertimbangkan:
+
+- Batas ukuran per file yang dapat dikonfigurasi.
+- Batas total kapasitas storage.
+- Penanganan upload dalam jumlah besar.
+- Progress upload.
+- Error handling.
+- Queue/background processing jika proses optimasi memerlukan waktu.
+- Pencegahan file rusak atau upload gagal.
+- Pembersihan file ketika evidence dihapus.
+
+Jangan menyimpan gambar sebagai base64 langsung di database.
+
+Simpan file di storage dan metadata di database.
+
+---
+
+## 13. REPORT BUILDER
+
+Report Builder merupakan fitur inti lainnya.
+
+Tujuannya adalah mengubah data bug report menjadi dokumen profesional secara otomatis.
+
+Pengguna harus dapat memilih data yang akan dimasukkan ke laporan.
+
+### A. Report Filters
+
+Sediakan filter:
+
+- Application.
+- Platform.
+- Environment.
+- App Version.
+- Build Number.
+- Testing Date Range.
+- Test Session.
+- Module.
+- Severity.
+- Priority.
+- Bug ID.
+- Status.
+
+Filter dapat digunakan secara bersamaan.
+
+### B. Bug Selection
+
+Sediakan dua mode:
+
+1. All Matching Bugs.
+2. Selected Bugs.
+
+Pada mode Selected Bugs, pengguna dapat memilih bug satu per satu dari hasil filter.
+
+Tampilkan ringkasan jumlah bug yang akan dimasukkan ke laporan.
+
+### C. Report Type
+
+Pilihan:
+
+- Summary Report.
+- Individual Bug Report.
+
+Summary Report menampilkan ringkasan keseluruhan hasil testing.
+
+Individual Bug Report menampilkan dokumentasi setiap bug secara lebih lengkap.
+
+### D. Export Format
+
+Pilihan:
+
+- PDF.
+- DOCX.
+- XLSX.
+
+Pengguna dapat memilih format sebelum proses generate.
+
+### E. Report Content Options
+
+Sediakan toggle:
+
+- Include Summary.
+- Include Testing Information.
+- Include Bug Details.
+- Include Reproduction Steps.
+- Include Initial Bug Analysis.
+- Include Device and Browser Information.
+- Include Evidence.
+
+Jika Evidence diaktifkan, gambar dan keterangannya harus dimasukkan sesuai urutan.
+
+### F. Report Layout Options
+
+Sediakan konfigurasi:
+
+- Portrait / Landscape.
+- Page Break Per Module (default ON).
+- Page Break Per Bug (optional).
+- Evidence Layout.
+- Header.
+- Footer.
+- Page Number.
+- Report Title.
+- Report Description (optional).
+
+Pengguna dapat mengubah urutan modul dalam laporan melalui drag and drop.
+
+### G. Preview
+
+Sebelum export, tampilkan preview laporan.
+
+Preview harus sedekat mungkin dengan hasil akhir format yang dipilih.
+
+Jangan hanya menampilkan daftar bug tanpa gambaran tata letak dokumen.
+
+Pengguna harus dapat kembali ke konfigurasi sebelum melakukan export.
+
+---
+
+## 14. REPORT EXPORT REQUIREMENTS
+
+Ketiga format export memiliki karakteristik berbeda. Implementasikan dan uji masing-masing secara terpisah.
+
+### A. PDF Export
+
+PDF harus memiliki tampilan final yang profesional.
+
+Ketentuan:
+
+- Header dan footer.
+- Page numbering.
+- Judul laporan.
+- Informasi aplikasi.
+- Informasi testing.
+- Summary jika diaktifkan.
+- Bug details.
+- Reproduction steps.
+- Initial Bug Analysis jika diaktifkan.
+- Evidence jika diaktifkan.
+- Image title.
+- Image caption.
+- Urutan gambar yang konsisten.
+- Page break berdasarkan konfigurasi.
+
+### PDF Pagination
+
+Sangat penting:
+
+- Pagination harus dinamis.
+- Konten tidak boleh keluar dari halaman.
+- Gambar tidak boleh terpotong.
+- Aspect ratio gambar harus dipertahankan.
+- Caption harus tetap bersama gambar yang dijelaskan.
+- Hindari pemisahan konten bug secara sembarangan.
+- Jika satu bug terlalu panjang, sistem boleh melanjutkan ke halaman berikutnya secara terkontrol.
+- Jangan memaksakan satu bug harus selalu berada pada satu halaman jika kontennya terlalu panjang.
+
+### B. DOCX Export
+
+Dokumen Word harus dapat diedit.
+
+Ketentuan:
+
+- Heading yang konsisten.
+- Struktur tabel yang rapi.
+- Format teks profesional.
+- Gambar tertanam di dokumen.
+- Image title dan caption.
+- Page break per module jika diaktifkan.
+- Pagination yang baik.
+- Tidak ada gambar yang keluar dari halaman.
+- Tidak ada tabel yang terpotong secara tidak wajar.
+
+Jangan hanya membuat DOCX yang berisi screenshot PDF.
+
+Gunakan struktur dokumen Word yang benar.
+
+### C. XLSX Export
+
+Excel harus memiliki beberapa worksheet.
+
+Worksheet utama:
+
+1. Summary.
+2. Bug Reports.
+3. Evidence.
+4. Testing Information.
+
+Selain itu, buat worksheet terpisah untuk setiap modul yang dipilih.
+
+Contoh:
+
+- Module - Inventory.
+- Module - Sales.
+- Module - Finance.
+
+### Bug Reports Worksheet
+
+Kolom yang disediakan:
+
+- Bug ID.
+- Bug Title.
+- Application.
+- Module.
+- Test Session.
+- Platform.
+- Environment.
+- App Version.
+- Build Number.
+- Discovered Date.
+- Severity.
+- Priority.
+- Status.
+- Description.
+- Expected Result.
+- Actual Result.
+- Suspected Area.
+- Suspected Cause.
+
+### Evidence Worksheet
+
+Kolom:
+
+- Bug ID.
+- Image Number.
+- Image Title.
+- Image Caption.
+- Evidence Image.
+
+Gambar harus benar-benar tertanam dalam file Excel.
+
+Jangan memaksakan seluruh gambar ke dalam satu sel tabel.
+
+Atur ukuran gambar dan tinggi baris agar hasilnya tetap mudah dibaca.
+
+Pastikan gambar terkait dengan Bug ID yang benar.
+
+### Summary Worksheet
+
+Menampilkan:
+
+- Nama aplikasi.
+- Periode testing.
+- Total bug.
+- Total bug berdasarkan severity.
+- Total bug berdasarkan priority.
+- Ringkasan berdasarkan modul.
+- Informasi penting lainnya.
+
+### Testing Information Worksheet
+
+Menampilkan:
+
+- Test Session.
+- Application.
+- Platform.
+- Environment.
+- App Version.
+- Build Number.
+- Testing Date.
+- Start Time.
+- End Time.
+- Notes.
+
+---
+
+## 15. REPORT HISTORY
+
+Setiap laporan yang berhasil dihasilkan harus disimpan dalam Report History.
+
+Data yang disimpan:
+
+- Report ID.
+- Report Name.
+- Report Code.
+- Report Type.
+- Export Format.
+- Generated Date.
+- Filter Configuration.
+- Selected Modules.
+- Selected Bugs.
+- Report Options.
+- Generated By.
+- File Location.
+- File Size jika tersedia.
+
+Fitur:
+
+- Melihat daftar laporan.
+- Melihat detail konfigurasi.
+- Download ulang.
+- Search.
+- Filter berdasarkan tanggal, format, dan aplikasi.
+- Delete report dengan confirmation dialog.
+
+### Snapshot Requirement
+
+Penting:
+
+File laporan yang telah berhasil dibuat harus disimpan sebagai snapshot.
+
+Jika data bug asli diedit atau dihapus setelah laporan dibuat, laporan lama tidak boleh berubah secara otomatis.
+
+Simpan file hasil generate beserta konfigurasi laporan yang digunakan.
+
+Jika fitur regenerate tersedia, pastikan pengguna memahami apakah laporan dibuat dari snapshot lama atau data terbaru.
+
+Jangan menimpa laporan lama tanpa tindakan yang jelas dari pengguna.
+
+---
+
+## 16. DATABASE DESIGN
+
+Rancang database yang normal, konsisten, dan tidak berlebihan.
+
+Usulan tabel awal:
+
+1. users
+2. applications
+3. modules
+4. test_sessions
+5. bug_reports
+6. bug_steps
+7. bug_evidences
+8. qa_reports
+
+Tabel template laporan bersifat opsional.
+
+### Relasi yang diharapkan
+
+- One Application has Many Modules.
+- One Application has Many Test Sessions.
+- One Test Session has Many Bug Reports.
+- One Module has Many Bug Reports.
+- One Bug Report has Many Bug Steps.
+- One Bug Report has Many Bug Evidences.
+- One User can Generate Many QA Reports.
+
+Pastikan desain mendukung kemungkinan beberapa test sessions untuk satu aplikasi.
+
+### bug_evidences
+
+Minimal field:
+
+- id.
+- bug_report_id.
+- title.
+- caption.
+- original_file_name.
+- file_path.
+- original_format.
+- stored_format.
+- original_size.
+- compressed_size.
+- width.
+- height.
+- sort_order.
+- created_at.
+- updated_at.
+
+### Database Standards
+
+- Gunakan foreign keys.
+- Gunakan indexes pada field yang sering difilter.
+- Gunakan unique constraints untuk ID yang harus unik.
+- Gunakan timestamps.
+- Pertimbangkan soft deletes jika memang diperlukan.
+- Gunakan transaksi database untuk operasi yang melibatkan banyak data.
+- Hindari menyimpan data yang sama berulang kali tanpa alasan.
+- Simpan konfigurasi laporan dalam JSON jika lebih praktis dan fleksibel.
+- Jangan membuat tabel tambahan yang tidak memiliki kebutuhan jelas.
+
+Sebelum implementasi, tampilkan ERD dan jelaskan setiap relasi.
+
+---
+
+## 17. UI/UX DESIGN REQUIREMENTS
+
+Saya menginginkan desain aplikasi yang profesional, modern, minimalis, dan elegan.
+
+Jangan menggunakan tampilan dashboard generik yang terlihat seperti template AI.
+
+### Design Direction
+
+- Clean.
+- Modern.
+- Professional.
+- Minimal.
+- Consistent.
+- Easy to navigate.
+- Readable.
+- Functional.
+
+### Layout
+
+Gunakan:
+
+- Sidebar navigasi.
+- Topbar.
+- Content area.
+- Breadcrumb jika relevan.
+- Card secukupnya.
+- Table yang rapi.
+- Form yang terstruktur.
+- Modal dan confirmation dialog yang konsisten.
+
+### Visual Guidelines
+
+- Gunakan warna yang tidak terlalu ramai.
+- Hindari terlalu banyak gradient.
+- Hindari shadow berlebihan.
+- Jangan menggunakan terlalu banyak ikon dekoratif.
+- Hindari elemen visual yang tidak memiliki fungsi.
+- Gunakan typography yang mudah dibaca.
+- Gunakan spacing yang konsisten.
+- Prioritaskan keterbacaan data.
+
+### UX Requirements
+
+Setiap halaman harus memiliki:
+
+- Loading state.
+- Empty state.
+- Error state.
+- Success feedback.
+- Form validation.
+- Confirmation untuk tindakan berisiko.
+- Search dan filter jika relevan.
+
+Aplikasi harus responsive untuk desktop dan tablet.
+
+Fokus utama adalah produktivitas dokumentasi QA, bukan animasi atau dekorasi.
+
+---
+
+## 18. SECURITY AND DATA PROTECTION
+
+Implementasikan keamanan sejak awal.
+
+Ketentuan:
+
+- Authentication.
+- Authorization.
+- Input validation.
+- Secure file upload.
+- MIME type validation.
+- File size validation.
+- Private evidence storage.
+- Protected download endpoint.
+- Safe file naming.
+- SQL injection prevention.
+- XSS prevention.
+- CSRF protection sesuai arsitektur.
+- Secure error handling.
+- Logging.
+- Database backup considerations.
+
+Jangan menampilkan path storage internal secara langsung kepada pengguna.
+
+Jangan membuat URL evidence publik yang dapat diakses tanpa autentikasi.
+
+Jangan menyimpan password atau token dalam source code.
+
+---
+
+## 19. DEVELOPMENT WORKFLOW — WAJIB BERTAHAP
+
+Jangan membangun seluruh aplikasi sekaligus.
+
+Kerjakan melalui fase berikut.
+
+### PHASE 1 — Requirement Analysis and Architecture
+
+Tugas:
+
+1. Analisis seluruh kebutuhan.
+2. Identifikasi fitur inti.
+3. Identifikasi relasi antar data.
+4. Rancang arsitektur frontend dan backend.
+5. Rancang struktur folder.
+6. Buat ERD.
+7. Buat rancangan database.
+8. Identifikasi package yang dibutuhkan.
+9. Periksa kompatibilitas teknologi.
+10. Identifikasi risiko teknis.
+
+Output:
+
+- Architecture overview.
+- ERD.
+- Database schema proposal.
+- Folder structure.
+- Package recommendations.
+- Development roadmap.
+
+**Jangan mulai membuat seluruh fitur aplikasi pada fase ini.**
+
+Berikan hasil fase 1 untuk saya review terlebih dahulu.
+
+### PHASE 2 — Project Setup and Authentication
+
+Setelah fase 1 disetujui:
+
+1. Setup Laravel.
+2. Setup React dan TypeScript.
+3. Setup Tailwind CSS.
+4. Setup MySQL.
+5. Konfigurasi API.
+6. Implementasi authentication.
+7. Protected routes.
+8. Buat layout utama.
+9. Buat sidebar dan topbar.
+
+Pastikan frontend dan backend terhubung.
+
+### PHASE 3 — Master Data
+
+Implementasikan:
+
+1. Applications.
+2. Modules.
+
+Pastikan CRUD, validasi, relasi, search, dan filter berfungsi.
+
+### PHASE 4 — Test Session
+
+Implementasikan:
+
+- Create session.
+- Edit session.
+- Detail session.
+- Delete session.
+- Search.
+- Filter.
+- Relasi ke application.
+
+### PHASE 5 — Bug Report Management
+
+Implementasikan:
+
+- Bug CRUD.
+- Automatic Bug ID.
+- Bug details.
+- Reproduction steps.
+- Severity.
+- Priority.
+- Initial Bug Analysis.
+- Device and browser information.
+- Status.
+- Relasi ke application, module, dan test session.
+
+### PHASE 6 — Evidence Management
+
+Implementasikan seluruh kebutuhan evidence:
+
+- Multiple upload.
+- Upload tambahan.
+- Title.
+- Caption.
+- Automatic numbering.
+- Reordering.
+- Drag and drop.
+- Preview.
+- Edit.
+- Replace.
+- Delete.
+- Format validation.
+- Compression.
+- WebP conversion.
+- AVIF jika kompatibel.
+- Private storage.
+- Metadata.
+- Error handling.
+- Background processing jika diperlukan.
+
+Uji kualitas gambar sebelum melanjutkan.
+
+### PHASE 7 — Report Builder
+
+Implementasikan:
+
+- Filters.
+- Bug selection.
+- Report type.
+- Export format.
+- Content options.
+- Layout options.
+- Module ordering.
+- Preview.
+
+### PHASE 8 — Document Export
+
+Implementasikan secara terpisah:
+
+1. PDF.
+2. DOCX.
+3. XLSX.
+
+Uji masing-masing format menggunakan contoh data yang memiliki:
+
+- Banyak bug.
+- Banyak modul.
+- Banyak reproduction steps.
+- Banyak evidence.
+- Gambar berukuran berbeda.
+- Caption panjang.
+- Bug dengan dan tanpa evidence.
+
+Pastikan pagination dan layout berjalan dengan baik.
+
+### PHASE 9 — Report History
+
+Implementasikan penyimpanan snapshot laporan, konfigurasi, download ulang, dan delete.
+
+### PHASE 10 — Final Testing and Optimization
+
+Lakukan pengujian:
+
+- Authentication.
+- CRUD.
+- Relasi database.
+- Form validation.
+- File upload.
+- Image processing.
+- Evidence ordering.
+- Report generation.
+- PDF pagination.
+- DOCX structure.
+- XLSX worksheets.
+- Download.
+- Security.
+- Responsive layout.
+- Error handling.
+
+Perbaiki bug yang ditemukan sebelum menyatakan aplikasi selesai.
+
+---
+
+## 20. DEVELOPMENT RULES
+
+Ikuti aturan berikut selama proses pengembangan:
+
+1. Jangan langsung membuat semua fitur dalam satu tahap.
+2. Jangan mengubah requirement utama tanpa persetujuan.
+3. Jangan menghilangkan field yang telah ditentukan.
+4. Jangan membuat fitur yang berada di luar scope.
+5. Jangan membuat tombol yang tidak memiliki fungsi.
+6. Jangan menggunakan dummy data sebagai pengganti implementasi backend.
+7. Jangan mengarang hasil pengujian.
+8. Jangan membuat struktur database yang terlalu kompleks.
+9. Jangan menginstal package tanpa mengecek kompatibilitas.
+10. Jangan menulis seluruh logic dalam satu file besar.
+11. Pisahkan komponen frontend, API service, controller, model, request validation, dan service layer secara masuk akal.
+12. Gunakan reusable components jika memang bermanfaat.
+13. Gunakan penamaan variabel, fungsi, tabel, dan kolom yang konsisten.
+14. Tangani error dengan baik.
+15. Pastikan setiap tahap dapat dijalankan sebelum melanjutkan.
+16. Jelaskan file yang dibuat atau diubah.
+17. Jelaskan alasan keputusan teknis yang penting.
+18. Jangan mengklaim fitur selesai sebelum benar-benar diuji.
+
+Jika menemukan masalah atau requirement yang belum jelas, jelaskan terlebih dahulu dan ajukan pertanyaan yang paling penting.
+
+---
+
+## 21. FIRST TASK — START WITH PHASE 1 ONLY
+
+Untuk saat ini, jangan langsung membuat aplikasi lengkap.
+
+Mulai dengan PHASE 1: Requirement Analysis and Architecture.
+
+Saya ingin kamu:
+
+1. Memahami seluruh requirement dalam prompt ini.
+2. Mengidentifikasi apakah ada requirement yang bertentangan.
+3. Menyusun arsitektur aplikasi.
+4. Membuat ERD.
+5. Menjelaskan relasi setiap tabel.
+6. Menyusun struktur folder Laravel dan React.
+7. Merekomendasikan library untuk PDF, DOCX, XLSX, dan image processing.
+8. Menilai risiko teknis khususnya pada pengelolaan banyak gambar dan export dokumen.
+9. Menyusun roadmap implementasi yang realistis.
+
+Jangan membuat seluruh source code pada tahap ini.
+
+Tampilkan hasil analisis dengan penjelasan yang mudah saya pahami sebagai developer yang akan mengembangkan dan memelihara aplikasi ini.
+
+Setelah hasil Phase 1 selesai, berhenti dan tunggu persetujuan saya sebelum melanjutkan ke Phase 2.
+
+**Prioritas utama proyek ini adalah aplikasi dokumentasi QA pribadi yang stabil, mudah digunakan, mampu mengelola banyak evidence, dan dapat menghasilkan laporan PDF, Word, serta Excel yang profesional tanpa perlu melakukan pengetikan ulang.**

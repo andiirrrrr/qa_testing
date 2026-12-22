@@ -1,0 +1,265 @@
+====================================================================
+BILINGUAL PRESENTATION SCRIPT (ENGLISH & BAHASA INDONESIA)
+QA Documentation & Bug Report Generator
+Estimated Duration / Estimasi Durasi: 5 - 8 Minutes
+Format: English (top) / Bahasa Indonesia (below)
+====================================================================
+
+[PART 1: OPENING / PEMBUKAAN]
+--------------------------------------------------------------------
+Good morning / good afternoon, everyone.
+Selamat pagi / selamat siang semuanya.
+
+Today, I would like to present a web application I built to support manual QA testing workflows.
+Hari ini saya ingin mempresentasikan aplikasi web yang saya bangun untuk mendukung alur kerja manual QA testing.
+
+It is called the "QA Documentation & Bug Report Generator".
+Aplikasi ini bernama "QA Documentation & Bug Report Generator".
+
+This system is designed specifically for testing ERP ecosystems that involve multiple modules and applications across Website, Android, and iOS.
+Sistem ini dirancang khusus untuk pengujian ekosistem ERP yang terdiri dari banyak modul dan aplikasi lintas Website, Android, dan iOS.
+
+It takes us smoothly from daily bug logging all the way to polished, shareable reports for developers and stakeholders.
+Sistem ini membantu proses mulai dari pencatatan temuan bug harian hingga menghasilkan laporan rapi yang siap dibagikan ke developer dan stakeholder.
+
+
+[PART 2: PROBLEM STATEMENT / MASALAH YANG DISELESAIKAN]
+--------------------------------------------------------------------
+Before building this tool, manual QA documentation usually faced several common pain points.
+Sebelum aplikasi ini dibuat, dokumentasi manual QA biasanya menghadapi beberapa kendala umum.
+
+First, screenshots and bug notes were scattered across local folders, chat messages, and inconsistent Word or Excel files.
+Pertama, bukti screenshot dan catatan bug tercecer di folder lokal, chat, serta file Word atau Excel yang tidak seragam.
+
+Second, preparing clean bug reports took a lot of manual effort — especially resizing images, aligning captions, and fixing page breaks.
+Kedua, menyusun laporan bug yang rapi memakan banyak waktu manual — terutama mengatur ukuran gambar, meratakan caption, dan memperbaiki pemotongan halaman.
+
+Third, uncompressed screenshots made report files unnecessarily large.
+Ketiga, screenshot yang tidak dikompresi membuat ukuran file laporan menjadi terlalu besar.
+
+Fourth, in an ERP environment, a single module can contain different applications, and the same application is often tested on Website, Android, and iOS with different versions and builds.
+Keempat, di lingkungan ERP, satu modul bisa memiliki beberapa aplikasi berbeda, dan satu aplikasi yang sama sering diuji di Website, Android, dan iOS dengan versi dan build yang berbeda.
+
+Fifth, past reports often lost accuracy when active bug records were later edited or deleted.
+Kelima, laporan lama sering kehilangan akurasi ketika data bug aktif diedit atau dihapus di kemudian hari.
+
+This application solves all of those challenges in one structured, fast, and reliable workflow.
+Aplikasi ini menyelesaikan seluruh kendala tersebut dalam satu alur kerja yang terstruktur, cepat, dan terpercaya.
+
+
+[PART 3: SOLUTION & CORE HIERARCHY / SOLUSI & HIERARKI DATA]
+--------------------------------------------------------------------
+The entire workflow mirrors how real-world ERP QA testing works:
+Seluruh alur kerja di sistem ini mengikuti cara kerja nyata pengujian QA ERP:
+
+    Module  ->  Application  ->  Test Session  ->  Bug Report
+
+First, we select the Module — for example, Human Resources, Point of Sale, or Project Management.
+Pertama, kita memilih Modul — misalnya Human Resources, Point of Sale, atau Project Management.
+
+Second, we select the Application under that module — for example, Humvi, Riisiiv, or Paipmen.
+Kedua, kita memilih Aplikasi di bawah modul tersebut — misalnya Humvi, Riisiiv, atau Paipmen.
+
+Notice there is intentionally NO "application type" field here, because one single application can exist on Website, Android, and iOS at the same time.
+Di sini sengaja TIDAK ada field "tipe aplikasi", karena satu aplikasi yang sama bisa tersedia sekaligus di Website, Android, dan iOS.
+
+Third, we create a Test Session for each testing cycle.
+Ketiga, kita membuat Test Session untuk setiap siklus pengujian.
+
+This is where we specify the Platform (Website, Android, or iOS), Environment (Production or Pre-production), Version/Build, date, and testing time.
+Di sinilah kita menentukan Platform (Website, Android, atau iOS), Environment (Production atau Pre-production), Versi/Build, tanggal, dan jam pengujian.
+
+Fourth, every Bug Report created inside that Test Session automatically inherits its context — with optional overrides — and receives a unique auto-generated code.
+Keempat, setiap Bug Report yang dibuat di dalam Test Session tersebut otomatis mewarisi konteks sesinya — dengan opsi override jika diperlukan — dan mendapat kode unik otomatis.
+
+This keeps every application as one clean record without duplicates, while keeping every test cycle accurate to its exact platform and version.
+Hal ini menjaga setiap aplikasi tetap satu data bersih tanpa duplikasi, sementara setiap siklus pengujian tercatat presisi sesuai platform dan versinya.
+
+
+[PART 4: KEY FEATURES / FITUR-FITUR UTAMA]
+--------------------------------------------------------------------
+--- 4.1 Dashboard & Settings ---
+On the Dashboard, we can immediately see KPI summaries for Modules, Applications, Test Sessions, Bug Reports, and Generated Reports.
+Di halaman Dashboard, kita bisa langsung melihat ringkasan KPI untuk Modules, Applications, Test Sessions, Bug Reports, dan Generated Reports.
+
+It also shows bug distributions by severity, status, and application, along with recent bugs and reports.
+Tersedia juga distribusi bug berdasarkan severity, status, dan aplikasi, beserta daftar bug dan laporan terbaru.
+
+In Settings, we can configure upload size limits, WebP compression quality, maximum image dimensions, default headers/footers, and monitor private storage usage.
+Di halaman Settings, kita dapat mengatur batas ukuran upload, kualitas kompresi WebP, dimensi maksimal gambar, default header/footer, serta memantau penggunaan penyimpanan private.
+
+--- 4.2 Test Sessions ---
+Each Test Session gets an auto-generated code formatted as SES-YYYY-XXXX.
+Setiap Test Session mendapat kode otomatis dengan format SES-YYYY-XXXX.
+
+It tracks Platform, Environment, App Version, Build Number, Release Version, testing date, time range, and session notes.
+Fitur ini mencatat Platform, Environment, App Version, Build Number, Release Version, tanggal pengujian, rentang waktu, dan catatan sesi.
+
+We can also filter sessions and jump straight to every bug found in that session.
+Kita juga bisa memfilter sesi dan langsung melihat seluruh bug yang ditemukan pada sesi tersebut.
+
+--- 4.3 Bug Reports ---
+Every Bug Report receives a unique, race-condition-safe code formatted as BUG-YYYY-XXXX using database row locking.
+Setiap Bug Report mendapat kode unik yang aman dari duplikasi dengan format BUG-YYYY-XXXX menggunakan database row locking (lockForUpdate).
+
+It captures complete details: title, description, preconditions, expected result, actual result, and device or browser info.
+Detail yang dicatat lengkap: judul, deskripsi, preconditions, expected result, actual result, serta info perangkat atau browser.
+
+Reproduction steps can be reordered easily using drag-and-drop.
+Langkah reproduksi dapat diubah urutannya dengan mudah menggunakan drag-and-drop.
+
+Severity and Priority are kept strictly separate.
+Severity dan Priority dipisahkan secara jelas.
+
+QA initial analysis is optional and clearly labeled as a preliminary hypothesis, not a confirmed root cause.
+Analisis awal QA bersifat opsional dan jelas ditandai sebagai dugaan awal, bukan root cause yang sudah terkonfirmasi.
+
+It also supports quick bug duplication, search, combined filtering, and sorting.
+Tersedia juga fitur duplikasi bug, pencarian, filter gabungan, dan pengurutan.
+
+--- 4.4 Evidence & Screenshot Management ---
+Multiple screenshots can be uploaded sequentially through a queue, so we never hit server max_file_uploads limits.
+Banyak screenshot dapat di-upload melalui antrean satu per satu, sehingga aman dari batas max_file_uploads di server.
+
+Each file is validated using real magic bytes, not just its file extension.
+Setiap file divalidasi berdasarkan isi aslinya (magic bytes / finfo), bukan sekadar ekstensi nama file.
+
+Images are smartly optimized to WebP via Intervention Image (GD) with no cropping and no upscaling.
+Gambar dioptimasi secara cerdas ke format WebP menggunakan Intervention Image (GD) tanpa memotong (crop) dan tanpa memperbesar gambar kecil (upscale).
+
+AVIF files are converted to WebP automatically, and conversion is skipped if the WebP result is larger than the original file.
+File AVIF otomatis dikonversi ke WebP, dan konversi akan dilewati jika ukuran hasil WebP justru lebih besar dari file asli.
+
+Screenshots can be reordered via drag-and-drop with automatic numbering like Gambar 01, Gambar 02, and so on.
+Urutan screenshot dapat diubah dengan drag-and-drop dan diberi nomor otomatis seperti Gambar 01, Gambar 02, dan seterusnya.
+
+We can preview images in a lightbox, edit titles and captions, or replace an image anytime.
+Kita dapat melihat gambar di lightbox, mengedit judul dan caption, atau mengganti gambar kapan saja.
+
+All files are stored in private storage — never exposed publicly — and can only be accessed after authentication.
+Seluruh file disimpan di penyimpanan private — tidak pernah diekspos ke publik — dan hanya bisa diakses setelah login.
+
+--- 4.5 Report Builder & Preview ---
+The Report Builder provides 12 combinable filters, including module, application, session, bug ID, platform, environment, version, build, date range, severity, priority, and status.
+Report Builder menyediakan 12 filter gabungan, termasuk module, application, session, bug ID, platform, environment, versi, build, rentang tanggal, severity, priority, dan status.
+
+We can export either All Matching Bugs or only Selected Bugs, as a Summary Report or an Individual Bug Report.
+Kita dapat mengekspor semua bug yang cocok (All Matching Bugs) atau hanya bug pilihan (Selected Bugs), dalam format Summary Report atau Individual Bug Report.
+
+We can toggle sections, choose Portrait or Landscape orientation, pick evidence layouts, and reorder modules using drag-and-drop.
+Kita dapat memilih bagian konten yang ditampilkan, orientasi Portrait atau Landscape, tata letak evidence, dan mengatur urutan modul dengan drag-and-drop.
+
+A format-aware preview lets us review the report before exporting.
+Preview yang menyesuaikan format memungkinkan kita meninjau laporan sebelum di-export.
+
+--- 4.6 Multi-Format Export (PDF, DOCX, XLSX) ---
+The system exports to three real, ready-to-use document formats.
+Sistem ini mengekspor ke tiga format dokumen asli yang siap pakai.
+
+First, PDF using mPDF: Page 1 is a dedicated cover with KPI summary, severity and priority tables, and Testing Information including the application name, module, platform, environment, version/build, formatted date, and time.
+Pertama, PDF menggunakan mPDF: Halaman 1 khusus cover berisi ringkasan KPI, tabel severity dan priority, serta Informasi Testing lengkap dengan nama aplikasi, modul, platform, environment, versi/build, format tanggal rapi, dan waktu.
+
+Badges are cleanly spaced, and the evidence grid adapts automatically: 1 centered card for single images, aligned side-by-side captions for pairs, and 3-column rows for 3 screenshots so no image gets stranded alone on a new page.
+Badge memiliki jarak yang rapi, dan grid evidence menyesuaikan otomatis: 1 kartu terpusat untuk gambar tunggal, caption sejajar untuk pasangan 2 gambar, serta baris 3 kolom untuk 3 screenshot agar tidak ada gambar yang terlempar sendirian ke halaman baru.
+
+Smart pagination keeps each bug intact on its own page together with all of its screenshots.
+Pagination pintar menjaga setiap bug tetap utuh di satu halaman bersama seluruh screenshot-nya.
+
+Second, DOCX using PHPWord: a genuine, fully editable Word document with embedded images.
+Kedua, DOCX menggunakan PHPWord: dokumen Word asli yang dapat diedit penuh beserta gambar yang tertanam.
+
+Third, XLSX using Maatwebsite Excel: a structured multi-sheet workbook with Summary, Bug Reports, Evidence (with embedded images), Testing Information, and sanitized per-module sheets up to 31 characters.
+Ketiga, XLSX menggunakan Maatwebsite Excel: file Excel multi-sheet terstruktur berisi Summary, Bug Reports, Evidence (dengan gambar tertanam), Testing Information, dan sheet per modul yang disanitasi maksimal 31 karakter.
+
+--- 4.7 Report History (Immutable Snapshots) ---
+Every exported report is permanently archived with a unique code: RPT-YYYY-XXXX.
+Setiap laporan yang di-export disimpan permanen dengan kode unik: RPT-YYYY-XXXX.
+
+It works as an immutable snapshot — even if the original bug is edited or deleted later, past reports and their exact configurations remain unchanged.
+Fitur ini berfungsi sebagai snapshot tetap — meskipun bug asli diedit atau dihapus di kemudian hari, laporan lama beserta konfigurasinya tidak akan berubah.
+
+We can re-download old reports or click Load to Builder to reuse their previous configuration.
+Kita dapat mengunduh ulang laporan lama atau menekan Load to Builder untuk memakai kembali konfigurasi sebelumnya.
+
+
+[PART 5: TECH STACK & SECURITY / TEKNOLOGI & KEAMANAN]
+--------------------------------------------------------------------
+Under the hood, the backend uses Laravel 13 on PHP 8.4, connected to React 19, TypeScript, and Tailwind CSS v4 through Inertia.js v3 in a single unified repository.
+Di sisi teknis, backend menggunakan Laravel 13 pada PHP 8.4, terhubung ke React 19, TypeScript, dan Tailwind CSS v4 melalui Inertia.js v3 dalam satu repositori terpadu.
+
+The database runs on MySQL, while document generation uses mPDF 8.3, PHPWord 1.4, and Maatwebsite Excel 4.0, and image optimization uses Intervention Image 4.4 with the GD driver.
+Database menggunakan MySQL, pembuatan dokumen menggunakan mPDF 8.3, PHPWord 1.4, dan Maatwebsite Excel 4.0, serta optimasi gambar menggunakan Intervention Image 4.4 dengan driver GD.
+
+For security, it uses Laravel session authentication with CSRF protection and private storage without any public symlink.
+Untuk keamanan, aplikasi menggunakan autentikasi session Laravel dengan proteksi CSRF dan penyimpanan private tanpa symlink publik.
+
+For reliability, backups only require two locations: the MySQL database and the storage/app/private/ folder.
+Untuk keandalan, backup cukup dari dua lokasi: database MySQL dan folder storage/app/private/.
+
+The system is verified with 30 automated PHPUnit feature tests and 479 passing assertions.
+Sistem ini telah diverifikasi dengan 30 feature test otomatis PHPUnit dan 479 assertion yang seluruhnya lulus.
+
+
+[PART 6: LIVE DEMO FLOW / ALUR LIVE DEMO (2 - 3 MENIT)]
+--------------------------------------------------------------------
+1. Open Dashboard -> show KPI cards, severity/status distribution, and recent activity.
+   Buka Dashboard -> tunjukkan kartu KPI, distribusi severity/status, dan aktivitas terbaru.
+
+2. Open Modules -> pick a module -> show its applications (with no application type field).
+   Buka Modules -> pilih satu modul -> tunjukkan daftar aplikasinya (tanpa field tipe aplikasi).
+
+3. Open Test Sessions -> highlight Platform (Website / Android / iOS), Environment, and version/build.
+   Buka Test Sessions -> tunjukkan pilihan Platform (Website / Android / iOS), Environment, dan versi/build.
+
+4. Open a Bug Report -> show auto-generated code, inherited context, drag-and-drop steps, separate severity/priority, and evidence gallery.
+   Buka satu Bug Report -> tunjukkan kode otomatis, pewarisan konteks, langkah drag-and-drop, severity/priority terpisah, dan galeri evidence.
+
+5. Open Report Builder -> apply filters, reorder modules, preview, and export PDF.
+   Buka Report Builder -> terapkan filter, atur urutan modul, lihat preview, lalu export PDF.
+
+6. Open the generated PDF -> show clean Page 1 summary and intact single-bug pages with aligned screenshots.
+   Buka PDF hasil export -> tunjukkan Halaman 1 ringkasan yang rapi dan halaman bug utuh dengan screenshot sejajar.
+
+7. Open Report History -> show archived snapshots, re-download, and Load to Builder.
+   Buka Report History -> tunjukkan arsip snapshot, tombol download ulang, dan Load to Builder.
+
+
+[PART 7: CLOSING / PENUTUP]
+--------------------------------------------------------------------
+To wrap up, the QA Documentation & Bug Report Generator turns a fragmented, time-consuming manual QA process into one fast, consistent, and reliable workflow.
+Sebagai penutup, QA Documentation & Bug Report Generator mengubah proses dokumentasi QA manual yang sebelumnya terpisah dan memakan waktu menjadi satu alur kerja yang cepat, konsisten, dan terpercaya.
+
+It covers everything from logging bugs across ERP modules and platforms to exporting polished PDF, Word, and Excel reports ready to share.
+Sistem ini mencakup semuanya, mulai dari pencatatan bug lintas modul dan platform ERP hingga mengekspor laporan PDF, Word, dan Excel yang rapi dan siap dibagikan.
+
+Thank you for your time. I would be happy to take any questions.
+Terima kasih atas waktunya. Silakan jika ada pertanyaan.
+
+
+[PART 8: Q&A CHEAT SHEET / PERSIAPAN TANYA JAWAB]
+--------------------------------------------------------------------
+Q: Why doesn't the Application form have a Web/Mobile type field?
+T: Kenapa form Aplikasi tidak memiliki field tipe Web/Mobile?
+A: Because a single ERP application can exist on Website, Android, and iOS at the same time. Placing Platform at the Test Session level avoids duplicate application records and keeps version tracking accurate per platform.
+J: Karena satu aplikasi ERP bisa tersedia di Website, Android, dan iOS sekaligus. Menaruh pilihan Platform di level Test Session mencegah duplikasi data aplikasi dan menjaga akurasi pelacakan versi tiap platform.
+
+Q: What happens to old reports if a bug is edited or deleted later?
+T: Apa yang terjadi pada laporan lama jika bug diedit atau dihapus di kemudian hari?
+A: Every exported report is saved as an immutable snapshot in Report History, so past reports never change or break.
+J: Setiap laporan yang di-export disimpan sebagai snapshot permanen di Report History, sehingga laporan lama tidak akan pernah berubah atau rusak.
+
+Q: Do large screenshots slow down uploads or bloat reports?
+T: Apakah screenshot berukuran besar membuat upload lambat atau laporan menjadi berat?
+A: No. Uploads run sequentially in a queue and are smartly optimized to WebP without cropping or upscaling, keeping storage efficient and images sharp.
+J: Tidak. Upload dijalankan satu per satu dalam antrean dan dioptimasi cerdas ke WebP tanpa crop atau upscale, sehingga hemat penyimpanan dan gambar tetap tajam.
+
+Q: Are the exported Word and Excel files editable?
+T: Apakah file laporan Word dan Excel bisa diedit kembali?
+A: Yes. DOCX exports as a native editable Word document, and XLSX exports as structured multi-sheet spreadsheets with real embedded images.
+J: Ya. DOCX di-export sebagai dokumen Word asli yang bisa diedit, dan XLSX berupa multi-sheet terstruktur lengkap dengan gambar tertanam.
+
+Q: Is the application covered by automated tests?
+T: Apakah aplikasi ini memiliki pengujian otomatis?
+A: Yes. There are 30 automated feature tests with 479 passing assertions across all core modules.
+J: Ya. Tersedia 30 feature test otomatis dengan 479 assertion yang seluruhnya lulus di seluruh modul utama.
+====================================================================
