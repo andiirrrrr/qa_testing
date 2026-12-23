@@ -243,4 +243,23 @@ class BugEvidenceTest extends TestCase
         $this->assertSame(92, $prefs['webp_quality']);
         $this->assertSame(2560, $prefs['max_image_dimension']);
     }
+
+    public function test_evidence_of_deleted_bug_returns_404_and_is_left_untouched(): void
+    {
+        $evidenceId = $this->actingAs($this->user)
+            ->postJson("/bug-reports/{$this->bug->id}/evidences", ['image' => $this->createTestImage(400, 300)])
+            ->assertCreated()
+            ->json('evidence.id');
+        $evidence = BugEvidence::findOrFail($evidenceId);
+        $this->get("/evidences/{$evidenceId}/file")->assertOk();
+
+        $this->bug->delete();
+
+        $this->get("/evidences/{$evidenceId}/file")->assertNotFound();
+        $this->putJson("/evidences/{$evidenceId}", ['title' => 'Baru'])->assertNotFound();
+        $this->postJson("/evidences/{$evidenceId}/replace", ['image' => $this->createTestImage(200, 200)])->assertNotFound();
+        $this->deleteJson("/evidences/{$evidenceId}")->assertNotFound();
+        $this->assertDatabaseHas('bug_evidences', ['id' => $evidenceId, 'title' => $evidence->title, 'file_path' => $evidence->file_path]);
+        Storage::disk('local')->assertExists($evidence->file_path);
+    }
 }

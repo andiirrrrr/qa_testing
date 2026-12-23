@@ -13,6 +13,7 @@ use App\Services\ReportDataService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 use ZipArchive;
@@ -281,7 +282,7 @@ class DocumentExportTest extends TestCase
 
         $this->assertFileExists($outPath);
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $this->assertTrue($zip->open($outPath) === true);
 
         $xml = (string) $zip->getFromName('word/document.xml');
@@ -339,5 +340,64 @@ class DocumentExportTest extends TestCase
         $this->assertNotNull($bugSheet);
         $this->assertSame('BUG-2026-0003', $bugSheet->getCell('A2')->getValue());
         $this->assertSame(4, $bugSheet->getHighestRow());
+    }
+
+    public function test_docx_stays_valid_xml_when_text_contains_markup_characters(): void
+    {
+        $title = 'Klik <Simpan> & batal "x"';
+        BugReport::where('bug_code', 'BUG-2026-0001')->update([
+            'title' => $title,
+            'description' => "Log: \x1b[31m\x0B a < b && c > d",
+        ]);
+        $outPath = $this->tempOutDir.DIRECTORY_SEPARATOR.'escaped.docx';
+        $config = array_merge($this->buildConfig('docx'), [
+            'report_title' => 'Laporan A & B',
+            'header_text' => 'Header <A> & B',
+            'footer_text' => 'Footer <A> & B',
+        ]);
+
+        app(ReportExportManager::class)->exportToFile(app(ReportDataService::class)->buildPayload($config), $outPath);
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($outPath));
+        $documents = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = (string) $zip->getNameIndex($i);
+            if (str_ends_with($name, '.xml')) {
+                $documents[$name] = new \DOMDocument;
+                $this->assertTrue(@$documents[$name]->loadXML((string) $zip->getFromName($name)), "{$name} bukan XML valid.");
+            }
+        }
+        $zip->close();
+        $this->assertStringContainsString($title, $documents['word/document.xml']->textContent);
+        $this->assertStringContainsString('Laporan A & B', $documents['word/document.xml']->textContent);
+    }
+
+    public function test_xlsx_keeps_text_starting_with_equals_sign_as_text(): void
+    {
+        $formula = '=HYPERLINK("http://example.test","klik")';
+        BugReport::where('bug_code', 'BUG-2026-0003')->update([
+            'title' => $formula,
+            'actual_result' => '= total salah (',
+            'build_number' => '1.10',
+        ]);
+        $outPath = $this->tempOutDir.DIRECTORY_SEPARATOR.'formula.xlsx';
+        $config = array_merge($this->buildConfig('xlsx'), ['report_title' => '=1+1']);
+
+        app(ReportExportManager::class)->exportToFile(app(ReportDataService::class)->buildPayload($config), $outPath);
+
+        $spreadsheet = IOFactory::load($outPath);
+        $bugSheet = $spreadsheet->getSheetByName('Bug Reports');
+        $summarySheet = $spreadsheet->getSheetByName('Summary');
+        foreach ([
+            [$bugSheet->getCell('B2'), $formula],
+            [$bugSheet->getCell('P2'), '= total salah ('],
+            [$bugSheet->getCell('I2'), '1.10'],
+            [$summarySheet->getCell('A1'), '=1+1'],
+        ] as [$cell, $expected]) {
+            $this->assertSame($expected, $cell->getValue());
+            $this->assertSame(DataType::TYPE_STRING, $cell->getDataType());
+        }
+        $this->assertSame(DataType::TYPE_NUMERIC, $summarySheet->getCell('B9')->getDataType());
     }
 }

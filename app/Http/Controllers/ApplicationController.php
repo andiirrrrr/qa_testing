@@ -6,6 +6,7 @@ use App\Http\Requests\Applications\StoreApplicationRequest;
 use App\Http\Requests\Applications\UpdateApplicationRequest;
 use App\Models\Application;
 use App\Models\Module;
+use App\Services\BugContextSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,10 @@ use Inertia\Response;
 
 class ApplicationController extends Controller
 {
+    public function __construct(
+        private readonly BugContextSyncService $bugContextSyncService,
+    ) {}
+
     public function index(Request $request): Response
     {
         $search = trim((string) $request->string('search'));
@@ -73,9 +78,17 @@ class ApplicationController extends Controller
 
     public function update(UpdateApplicationRequest $request, Application $application): RedirectResponse
     {
-        $application->update($request->validated());
+        $updatedBugs = DB::transaction(function () use ($request, $application): int {
+            $application->update($request->validated());
 
-        return back()->with('success', 'Aplikasi berhasil diperbarui.');
+            return $application->wasChanged('module_id')
+                ? $this->bugContextSyncService->syncFromApplication($application, $request->user())
+                : 0;
+        });
+
+        return back()->with('success', $updatedBugs > 0
+            ? "Aplikasi berhasil diperbarui dan {$updatedBugs} bug terkait disesuaikan."
+            : 'Aplikasi berhasil diperbarui.');
     }
 
     public function destroy(Application $application): RedirectResponse

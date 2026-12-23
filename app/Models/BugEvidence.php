@@ -49,6 +49,14 @@ class BugEvidence extends Model
     }
 
     /**
+     * Evidence of a soft-deleted bug report must not be reachable through any route.
+     */
+    public function resolveRouteBindingQuery($query, $value, $field = null)
+    {
+        return parent::resolveRouteBindingQuery($query, $value, $field)->whereHas('bugReport');
+    }
+
+    /**
      * @return BelongsTo<BugReport, $this>
      */
     public function bugReport(): BelongsTo

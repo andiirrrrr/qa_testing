@@ -2,9 +2,13 @@
 
 namespace App\Services\Exporters;
 
+use App\Models\BugEvidence;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\Settings;
 use PhpOffice\PhpWord\SimpleType\Jc;
 use PhpOffice\PhpWord\SimpleType\TblWidth;
 
@@ -23,6 +27,7 @@ class DocxExporter
     public function exportToFile(array $payload, string $outputPath): void
     {
         try {
+            $payload = $this->withoutControlCharacters($payload);
             $meta = $payload['meta'];
             $options = $payload['options'];
             $summary = $payload['summary'];
@@ -37,7 +42,10 @@ class DocxExporter
             $maxImgWidthPt = $twoPerRow ? ($isLandscape ? 330 : 215) : ($isLandscape ? 660 : 450);
             $maxImgHeightPt = $twoPerRow ? 220 : 340;
 
-            $phpWord = new PhpWord();
+            // PHPWord writes raw text into the XML by default, so "&" or "<" would corrupt the file
+            Settings::setOutputEscapingEnabled(true);
+
+            $phpWord = new PhpWord;
             $phpWord->getSettings()->setUpdateFields(true);
             $phpWord->setDefaultFontName('Calibri');
             $phpWord->setDefaultFontSize(10);
@@ -230,9 +238,9 @@ class DocxExporter
                         $metaTbl->addRow(null, ['cantSplit' => true]);
                         $metaTbl->addCell(25 * 50, $headerBg)->addText('Aplikasi', $headerFont);
                         $metaTbl->addCell(25 * 50)->addText(
-                        $bug->application?->name ?? ($bug->platform === 'website' ? 'Website' : '-'),
-                        $cellFont
-                    );
+                            $bug->application?->name ?? ($bug->platform === 'website' ? 'Website' : '-'),
+                            $cellFont
+                        );
                         $metaTbl->addCell(25 * 50, $headerBg)->addText('Modul', $headerFont);
                         $metaTbl->addCell(25 * 50)->addText($bug->module?->name ?? '-', $cellFont);
 
@@ -376,8 +384,37 @@ class DocxExporter
     }
 
     /**
+     * Drop control characters that XML 1.0 forbids (e.g. ANSI colors in pasted terminal logs),
+     * working on model copies so the caller's payload stays unchanged.
+     */
+    private function withoutControlCharacters(mixed $value): mixed
+    {
+        if (is_string($value)) {
+            return preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $value);
+        }
+
+        if (is_array($value)) {
+            return array_map($this->withoutControlCharacters(...), $value);
+        }
+
+        if ($value instanceof Collection) {
+            return $value->map($this->withoutControlCharacters(...));
+        }
+
+        if ($value instanceof Model) {
+            $copy = clone $value;
+            $copy->setRawAttributes($this->withoutControlCharacters($value->getAttributes()));
+            $copy->setRelations($this->withoutControlCharacters($value->getRelations()));
+
+            return $copy;
+        }
+
+        return $value;
+    }
+
+    /**
      * @param  mixed  $container
-     * @param  \App\Models\BugEvidence  $ev
+     * @param  BugEvidence  $ev
      */
     private function embedEvidenceIntoContainer($container, $ev, float $maxWidthPt, float $maxHeightPt): void
     {
@@ -419,6 +456,7 @@ class DocxExporter
     {
         if ($text === null || $text === '') {
             $container->addText('-', $fontStyle);
+
             return;
         }
         $lines = preg_split("/\r\n|\n|\r/", $text) ?: [$text];

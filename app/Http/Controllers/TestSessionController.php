@@ -7,6 +7,7 @@ use App\Http\Requests\TestSessions\UpdateTestSessionRequest;
 use App\Models\Application;
 use App\Models\Module;
 use App\Models\TestSession;
+use App\Services\BugContextSyncService;
 use App\Services\SequenceService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ class TestSessionController extends Controller
 {
     public function __construct(
         private readonly SequenceService $sequenceService,
+        private readonly BugContextSyncService $bugContextSyncService,
     ) {}
 
     public function index(Request $request): Response
@@ -75,6 +77,7 @@ class TestSessionController extends Controller
 
         $sessions->getCollection()->transform(function (TestSession $session) use ($bugCounts): TestSession {
             $session->setAttribute('bugs_count', (int) ($bugCounts[$session->id] ?? 0));
+
             return $session;
         });
 
@@ -146,9 +149,15 @@ class TestSessionController extends Controller
 
     public function update(UpdateTestSessionRequest $request, TestSession $testSession): RedirectResponse
     {
-        $testSession->update($request->validated());
+        $updatedBugs = DB::transaction(function () use ($request, $testSession): int {
+            $testSession->update($request->validated());
 
-        return back()->with('success', 'Test session berhasil diperbarui.');
+            return $this->bugContextSyncService->syncFromSession($testSession, $request->user());
+        });
+
+        return back()->with('success', $updatedBugs > 0
+            ? "Test session berhasil diperbarui dan {$updatedBugs} bug terkait disesuaikan."
+            : 'Test session berhasil diperbarui.');
     }
 
     public function destroy(TestSession $testSession): RedirectResponse

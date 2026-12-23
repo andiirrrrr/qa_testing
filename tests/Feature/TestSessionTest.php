@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Application;
+use App\Models\BugReport;
 use App\Models\Module;
 use App\Models\TestSession;
 use App\Models\User;
@@ -185,5 +186,133 @@ class TestSessionTest extends TestCase
             ->assertRedirect('/test-sessions')
             ->assertSessionHas('success');
         $this->assertSoftDeleted('test_sessions', ['id' => $webSession->id]);
+    }
+
+    private function createAndroidSession(): TestSession
+    {
+        return TestSession::create([
+            'module_id' => $this->pos->id,
+            'application_id' => $this->risiiv->id,
+            'session_code' => 'SES-2026-0001',
+            'name' => 'Regression',
+            'testing_date' => '2026-12-20',
+            'platform' => 'android',
+            'environment' => 'production',
+            'app_version' => '1.0',
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function createBug(TestSession $session, array $overrides = []): BugReport
+    {
+        return BugReport::create(array_merge([
+            'bug_code' => 'A-POSAPKFE26120001',
+            'reporter_initial' => 'A',
+            'module_id' => $session->module_id,
+            'application_id' => $session->application_id,
+            'test_session_id' => $session->id,
+            'discovered_date' => '2026-12-20',
+            'platform' => 'android',
+            'environment' => 'production',
+            'app_version' => '1.0',
+            'title' => 'Bug',
+            'description' => 'D',
+            'expected_result' => 'E',
+            'actual_result' => 'A',
+            'suspected_area' => 'frontend',
+            'severity' => 'low',
+            'priority' => 'low',
+            'status' => 'open',
+        ], $overrides));
+    }
+
+    public function test_changing_session_context_updates_its_bugs_but_keeps_overridden_context(): void
+    {
+        $session = $this->createAndroidSession();
+        $inherited = $this->createBug($session);
+        $overridden = $this->createBug($session, [
+            'bug_code' => 'A-POSAPPFE26120001',
+            'platform' => 'ios',
+            'app_version' => '9.9',
+            'is_context_overridden' => true,
+        ]);
+
+        $this->actingAs($this->user)
+            ->put("/test-sessions/{$session->id}", [
+                'module_id' => $this->finance->id,
+                'name' => 'Regression',
+                'testing_date' => '2026-12-20',
+                'platform' => 'website',
+                'environment' => 'pre_production',
+                'app_version' => '2.0',
+            ])
+            ->assertSessionHas('success', 'Test session berhasil diperbarui dan 2 bug terkait disesuaikan.');
+
+        $this->assertDatabaseHas('bug_reports', [
+            'id' => $inherited->id,
+            'bug_code' => 'A-FAWEBFE26120001',
+            'module_id' => $this->finance->id,
+            'application_id' => null,
+            'platform' => 'website',
+            'environment' => 'pre_production',
+            'app_version' => '2.0',
+        ]);
+        $this->assertDatabaseHas('bug_reports', [
+            'id' => $overridden->id,
+            'bug_code' => 'A-FAAPPFE26120001',
+            'module_id' => $this->finance->id,
+            'application_id' => null,
+            'platform' => 'ios',
+            'environment' => 'production',
+            'app_version' => '9.9',
+        ]);
+    }
+
+    public function test_changing_only_session_version_keeps_bug_code(): void
+    {
+        $session = $this->createAndroidSession();
+        $bug = $this->createBug($session, ['bug_code' => 'BUG-LAMA-1']);
+
+        $this->actingAs($this->user)
+            ->put("/test-sessions/{$session->id}", [
+                'module_id' => $this->pos->id,
+                'application_id' => $this->risiiv->id,
+                'name' => 'Regression',
+                'testing_date' => '2026-12-20',
+                'platform' => 'android',
+                'environment' => 'production',
+                'app_version' => '1.1',
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('bug_reports', ['id' => $bug->id, 'bug_code' => 'BUG-LAMA-1', 'app_version' => '1.1']);
+    }
+
+    public function test_moving_application_moves_its_sessions_and_bugs_which_stay_editable(): void
+    {
+        $session = $this->createAndroidSession();
+        $bug = $this->createBug($session);
+
+        $this->actingAs($this->user)
+            ->put("/applications/{$this->risiiv->id}", [
+                'module_id' => $this->finance->id,
+                'code' => 'RS-01',
+                'name' => 'Risiiv',
+            ])
+            ->assertSessionHas('success', 'Aplikasi berhasil diperbarui dan 1 bug terkait disesuaikan.');
+
+        $this->assertDatabaseHas('test_sessions', ['id' => $session->id, 'module_id' => $this->finance->id]);
+        $this->assertDatabaseHas('bug_reports', [
+            'id' => $bug->id,
+            'module_id' => $this->finance->id,
+            'application_id' => $this->risiiv->id,
+            'bug_code' => 'A-FAAPKFE26120001',
+        ]);
+
+        $this->put("/bug-reports/{$bug->id}", array_merge($bug->fresh()->toArray(), ['title' => 'Judul baru', 'steps' => []]))
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('bug_reports', ['id' => $bug->id, 'title' => 'Judul baru', 'bug_code' => 'A-FAAPKFE26120001']);
     }
 }

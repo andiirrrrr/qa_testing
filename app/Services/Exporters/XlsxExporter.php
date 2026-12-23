@@ -2,7 +2,10 @@
 
 namespace App\Services\Exporters;
 
+use App\Models\BugReport;
+use App\Models\TestSession;
 use Carbon\Carbon;
+use PhpOffice\PhpSpreadsheet\Cell\StringValueBinder;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -35,7 +38,9 @@ class XlsxExporter
         $this->usedSheetNames = [];
 
         try {
-            $spreadsheet = new Spreadsheet();
+            $spreadsheet = new Spreadsheet;
+            // User text starting with "=" must stay text and never become a formula
+            $spreadsheet->setValueBinder((new StringValueBinder)->setNumericConversion(false));
             $spreadsheet->getProperties()
                 ->setTitle((string) ($payload['meta']['report_title'] ?? 'QA Bug Report'))
                 ->setCreator('QA Documentation & Bug Report Generator');
@@ -176,7 +181,7 @@ class XlsxExporter
     }
 
     /**
-     * @param  array<int, \App\Models\BugReport>  $bugs
+     * @param  array<int, BugReport>  $bugs
      */
     private function buildBugReportsSheet(Worksheet $sheet, array $bugs): void
     {
@@ -292,7 +297,7 @@ class XlsxExporter
                     180,
                 );
 
-                $drawing = new Drawing();
+                $drawing = new Drawing;
                 $drawing->setName($ev['image_number'].' - '.$ev['title']);
                 $drawing->setDescription((string) ($ev['caption'] ?? $ev['title']));
                 $drawing->setPath($resolved['path']);
@@ -320,7 +325,7 @@ class XlsxExporter
     }
 
     /**
-     * @param  array<int, \App\Models\TestSession>  $sessions
+     * @param  array<int, TestSession>  $sessions
      */
     private function buildTestingInfoSheet(Worksheet $sheet, array $sessions): void
     {
