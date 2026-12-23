@@ -4,6 +4,7 @@ import { AppShell } from '@/layouts/AppShell';
 import { BugReportForm } from '@/features/bug-reports/BugReportForm';
 import type {
     ApplicationOption,
+    BugCodeFormat,
     BugReportItem,
     ModuleOption,
     TestSessionOption,
@@ -14,6 +15,7 @@ interface BugReportEditProps {
     modules: ModuleOption[];
     applications: ApplicationOption[];
     testSessions: TestSessionOption[];
+    defaultBugCodeFormat: BugCodeFormat;
 }
 
 export default function BugReportEdit({
@@ -21,6 +23,7 @@ export default function BugReportEdit({
     modules,
     applications,
     testSessions,
+    defaultBugCodeFormat,
 }: BugReportEditProps) {
     return (
         <AppShell title={`Edit ${bugReport.bug_code}`}>
@@ -40,6 +43,7 @@ export default function BugReportEdit({
                     modules={modules}
                     applications={applications}
                     testSessions={testSessions}
+                    defaultBugCodeFormat={defaultBugCodeFormat}
                     cancelHref={`/bug-reports/${bugReport.id}`}
                 />
             </div>

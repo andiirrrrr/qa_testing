@@ -628,7 +628,7 @@ export default function ReportBuilderIndex({
                                     </label>
                                     <input
                                         type="text"
-                                        placeholder="BUG-2026-0001"
+                                        placeholder="A-POSAPPFE26120001"
                                         value={filters.bug_code}
                                         onChange={(e) =>
                                             setFilters((prev) => ({

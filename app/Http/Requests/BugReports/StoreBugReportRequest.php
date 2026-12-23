@@ -41,8 +41,13 @@ class StoreBugReportRequest extends FormRequest
             $steps = $cleaned;
         }
 
+        $reporterInitial = is_string($this->reporter_initial)
+            ? strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', trim($this->reporter_initial)))
+            : $this->reporter_initial;
+
         $this->merge([
             'application_id' => $this->filled('application_id') ? $this->input('application_id') : null,
+            'reporter_initial' => $reporterInitial === '' ? null : $reporterInitial,
             'title' => is_string($this->title) ? trim($this->title) : $this->title,
             'description' => is_string($this->description) ? trim($this->description) : $this->description,
             'preconditions' => $nullIfBlank($this->preconditions),
@@ -112,7 +117,9 @@ class StoreBugReportRequest extends FormRequest
             'steps' => ['array'],
             'steps.*.instruction' => ['required', 'string', 'max:2000'],
 
-            'suspected_area' => ['nullable', 'string', Rule::in(BugReport::SUSPECTED_AREAS)],
+            'reporter_initial' => ['nullable', 'string', 'max:4', 'regex:/^[A-Za-z0-9]+$/'],
+
+            'suspected_area' => ['required', 'string', Rule::in(BugReport::SUSPECTED_AREAS)],
             'suspected_cause' => ['nullable', 'string', 'max:5000'],
 
             'severity' => ['required', 'string', Rule::in(BugReport::SEVERITIES)],
@@ -207,6 +214,9 @@ class StoreBugReportRequest extends FormRequest
             'priority.in' => 'Priority tidak valid.',
             'status.required' => 'Status wajib dipilih.',
             'status.in' => 'Status tidak valid.',
+            'reporter_initial.max' => 'Inisial maksimal 4 karakter.',
+            'reporter_initial.regex' => 'Inisial hanya boleh berisi huruf atau angka.',
+            'suspected_area.required' => 'Suspected area wajib dipilih untuk membentuk kode bug.',
             'suspected_area.in' => 'Area dugaan tidak valid.',
         ];
     }

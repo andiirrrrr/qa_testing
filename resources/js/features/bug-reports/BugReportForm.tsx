@@ -14,6 +14,7 @@ import {
 } from '@/utils/format';
 import type {
     ApplicationOption,
+    BugCodeFormat,
     BugPriority,
     BugReportItem,
     BugSeverity,
@@ -33,6 +34,7 @@ interface BugReportFormProps {
     defaultModuleId?: number | null;
     defaultApplicationId?: number | null;
     defaultTestSessionId?: number | null;
+    defaultBugCodeFormat?: BugCodeFormat;
     cancelHref: string;
 }
 
@@ -52,6 +54,7 @@ export function BugReportForm({
     defaultModuleId,
     defaultApplicationId,
     defaultTestSessionId,
+    defaultBugCodeFormat,
     cancelHref,
 }: BugReportFormProps) {
     const isEditing = bugReport !== undefined;
@@ -111,6 +114,7 @@ export function BugReportForm({
     });
 
     const { data, setData, post, put, processing, errors, transform } = useForm<{
+        reporter_initial: string;
         module_id: string;
         application_id: string;
         test_session_id: string;
@@ -139,6 +143,7 @@ export function BugReportForm({
         browser_version: string;
         steps: Array<{ instruction: string }>;
     }>({
+        reporter_initial: bugReport?.reporter_initial ?? defaultBugCodeFormat?.initial ?? 'A',
         module_id: initialModuleId,
         application_id: initialApplicationId,
         test_session_id: initialSessionId,
@@ -704,45 +709,90 @@ export function BugReportForm({
             {/* D. Initial Bug Analysis & E/F/H. Severity, Priority, Status */}
             <div className="grid gap-6 lg:grid-cols-2">
                 <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-                    <h2 className="text-base font-semibold text-slate-900">
-                        D. Analisis Awal QA{' '}
-                        <span className="text-xs font-normal text-slate-400">(opsional)</span>
-                    </h2>
+                    <h2 className="text-base font-semibold text-slate-900">D. Analisis Awal QA</h2>
                     <div className="mt-2 flex items-start gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-600">
                         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
                         <span>
-                            Bagian ini hanya dugaan awal dari QA, bukan root cause yang sudah
-                            dikonfirmasi developer.
+                            <strong>Suspected Area</strong> wajib diisi karena digunakan pada kode
+                            bug otomatis. Bagian ini adalah dugaan awal QA, bukan root cause yang
+                            sudah dikonfirmasi developer.
                         </span>
                     </div>
 
                     <div className="mt-4 space-y-4">
-                        <div>
-                            <label
-                                htmlFor="bug-area"
-                                className="block text-sm font-medium text-slate-700"
-                            >
-                                Suspected Area
-                            </label>
-                            <select
-                                id="bug-area"
-                                value={data.suspected_area}
-                                onChange={(e) =>
-                                    setData(
-                                        'suspected_area',
-                                        e.target.value as SuspectedArea | '',
-                                    )
-                                }
-                                className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-                            >
-                                <option value="">Tidak ditentukan</option>
-                                <option value="frontend">Frontend</option>
-                                <option value="backend">Backend</option>
-                                <option value="database">Database</option>
-                                <option value="api_integration">API / Integration</option>
-                                <option value="infrastructure">Infrastructure / Server</option>
-                                <option value="unknown">Unknown</option>
-                            </select>
+                        <div className="grid gap-4 sm:grid-cols-3">
+                            <div>
+                                <label
+                                    htmlFor="bug-initial"
+                                    className="block text-sm font-medium text-slate-700"
+                                >
+                                    Inisial Kode Bug
+                                </label>
+                                <input
+                                    id="bug-initial"
+                                    type="text"
+                                    maxLength={4}
+                                    placeholder={defaultBugCodeFormat?.initial ?? 'A'}
+                                    value={data.reporter_initial}
+                                    onChange={(e) =>
+                                        setData(
+                                            'reporter_initial',
+                                            e.target.value
+                                                .replace(/[^A-Za-z0-9]/g, '')
+                                                .toUpperCase(),
+                                        )
+                                    }
+                                    className={`mt-1.5 block w-full rounded-lg border bg-white px-3 py-2 font-mono text-sm uppercase text-slate-900 focus:outline-none focus:ring-2 ${
+                                        errors.reporter_initial
+                                            ? 'border-red-300 focus:border-red-500 focus:ring-red-100'
+                                            : 'border-slate-300 focus:border-brand-500 focus:ring-brand-100'
+                                    }`}
+                                />
+                                {errors.reporter_initial && (
+                                    <p className="mt-1 text-xs text-red-600">
+                                        {errors.reporter_initial}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="sm:col-span-2">
+                                <label
+                                    htmlFor="bug-area"
+                                    className="block text-sm font-medium text-slate-700"
+                                >
+                                    Suspected Area <span className="text-red-500">*</span>
+                                </label>
+                                <select
+                                    id="bug-area"
+                                    value={data.suspected_area}
+                                    onChange={(e) =>
+                                        setData(
+                                            'suspected_area',
+                                            e.target.value as SuspectedArea | '',
+                                        )
+                                    }
+                                    className={`mt-1.5 block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 ${
+                                        errors.suspected_area
+                                            ? 'border-red-300 focus:border-red-500 focus:ring-red-100'
+                                            : 'border-slate-300 focus:border-brand-500 focus:ring-brand-100'
+                                    }`}
+                                >
+                                    <option value="">Pilih suspected area...</option>
+                                    <option value="frontend">Frontend (FE)</option>
+                                    <option value="backend">Backend (BE)</option>
+                                    <option value="database">Database (DB)</option>
+                                    <option value="api_integration">API / Integration (API)</option>
+                                    <option value="infrastructure">
+                                        Infrastructure / Server (INF)
+                                    </option>
+                                    <option value="unknown">Unknown (UNK)</option>
+                                </select>
+                                {errors.suspected_area && (
+                                    <p className="mt-1 text-xs text-red-600">
+                                        {errors.suspected_area}
+                                    </p>
+                                )}
+                            </div>
                         </div>
 
                         <div>
@@ -750,7 +800,10 @@ export function BugReportForm({
                                 htmlFor="bug-cause"
                                 className="block text-sm font-medium text-slate-700"
                             >
-                                Suspected Cause
+                                Suspected Cause{' '}
+                                <span className="text-xs font-normal text-slate-400">
+                                    (opsional)
+                                </span>
                             </label>
                             <textarea
                                 id="bug-cause"

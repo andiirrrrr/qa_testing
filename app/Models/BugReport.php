@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'bug_code',
+    'reporter_initial',
     'application_id',
     'test_session_id',
     'module_id',

@@ -11,28 +11,22 @@ return [
         'max_upload_size_mb' => 10,
         'webp_quality' => 88,
         'max_image_dimension' => 1920,
-        'bug_code_formats' => [
-            'website' => [
-                'prefix' => 'WEB',
-                'separator' => '-',
-                'include_entity_code' => true,
-                'include_year' => true,
-                'digits' => 4,
+        'bug_code_format' => [
+            'initial' => 'A',
+            'platform_codes' => [
+                'website' => 'WEB',
+                'ios' => 'APP',
+                'android' => 'APK',
             ],
-            'android' => [
-                'prefix' => 'AND',
-                'separator' => '-',
-                'include_entity_code' => true,
-                'include_year' => true,
-                'digits' => 4,
+            'area_codes' => [
+                'frontend' => 'FE',
+                'backend' => 'BE',
+                'database' => 'DB',
+                'api_integration' => 'API',
+                'infrastructure' => 'INF',
+                'unknown' => 'UNK',
             ],
-            'ios' => [
-                'prefix' => 'IOS',
-                'separator' => '-',
-                'include_entity_code' => true,
-                'include_year' => true,
-                'digits' => 4,
-            ],
+            'digits' => 4,
         ],
     ],
 ];

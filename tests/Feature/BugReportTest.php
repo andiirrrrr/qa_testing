@@ -82,7 +82,7 @@ class BugReportTest extends TestCase
                 'priority' => 'medium',
                 'status' => 'open',
             ])
-            ->assertSessionHasErrors(['application_id', 'test_session_id']);
+            ->assertSessionHasErrors(['application_id', 'test_session_id', 'suspected_area']);
     }
 
     public function test_bug_report_inherits_context_generates_code_and_saves_ordered_steps(): void
@@ -114,7 +114,9 @@ class BugReportTest extends TestCase
         $bug = BugReport::firstOrFail();
         $response->assertRedirect("/bug-reports/{$bug->id}");
 
-        $this->assertSame('RS-01-AND-2026-0001', $bug->bug_code);
+        // Module POS -> POS, platform android -> APK, suspected_area api_integration -> API, 2026-12 -> 2612
+        $this->assertSame('A-POSAPKAPI26120001', $bug->bug_code);
+        $this->assertSame('A', $bug->reporter_initial);
         $this->assertSame($this->pos->id, $bug->module_id);
         $this->assertSame($this->risiiv->id, $bug->application_id);
         $this->assertSame('android', $bug->platform);
@@ -141,6 +143,7 @@ class BugReportTest extends TestCase
     public function test_override_update_duplicate_filter_and_delete(): void
     {
         $this->actingAs($this->user)->post('/bug-reports', [
+            'reporter_initial' => 'z',
             'module_id' => $this->pos->id,
             'application_id' => $this->risiiv->id,
             'test_session_id' => $this->sessionPos->id,
@@ -153,6 +156,7 @@ class BugReportTest extends TestCase
             'description' => 'Force close.',
             'expected_result' => 'Berjalan normal.',
             'actual_result' => 'Force close.',
+            'suspected_area' => 'backend',
             'severity' => 'high',
             'priority' => 'low',
             'status' => 'retest',
@@ -165,7 +169,8 @@ class BugReportTest extends TestCase
         $bug = BugReport::firstOrFail();
 
         $this->sessionPos->refresh();
-        $this->assertSame('RS-01-IOS-2026-0001', $bug->bug_code);
+        $this->assertSame('Z-POSAPPBE26120001', $bug->bug_code);
+        $this->assertSame('Z', $bug->reporter_initial);
         $this->assertSame('android', $this->sessionPos->platform);
         $this->assertSame('ios', $bug->platform);
         $this->assertTrue($bug->is_context_overridden);
@@ -173,11 +178,12 @@ class BugReportTest extends TestCase
         $dupResponse = $this->actingAs($this->user)->post("/bug-reports/{$bug->id}/duplicate");
         $dup = BugReport::where('id', '!=', $bug->id)->firstOrFail();
         $dupResponse->assertRedirect("/bug-reports/{$dup->id}/edit");
-        $this->assertSame('RS-01-IOS-2026-0002', $dup->bug_code);
+        $this->assertSame('Z-POSAPPBE26120002', $dup->bug_code);
         $this->assertSame(2, $dup->steps()->count());
 
         $this->actingAs($this->user)
             ->post('/bug-reports', [
+                'reporter_initial' => 'A',
                 'module_id' => $this->pos->id,
                 'application_id' => null,
                 'test_session_id' => TestSession::create([
@@ -195,6 +201,7 @@ class BugReportTest extends TestCase
                 'description' => 'Overflow di layar laptop.',
                 'expected_result' => 'Responsif.',
                 'actual_result' => 'Terpotong.',
+                'suspected_area' => 'frontend',
                 'severity' => 'medium',
                 'priority' => 'medium',
                 'status' => 'open',
@@ -202,11 +209,12 @@ class BugReportTest extends TestCase
             ->assertSessionHas('success');
 
         $webBug = BugReport::where('title', 'Tampilan tabel web terpotong')->firstOrFail();
-        $this->assertSame('POS-WEB-2026-0001', $webBug->bug_code);
+        $this->assertSame('A-POSWEBFE26120001', $webBug->bug_code);
         $this->assertNull($webBug->application_id);
         $this->assertSame($this->pos->id, $webBug->module_id);
 
         $this->actingAs($this->user)->put("/bug-reports/{$dup->id}", [
+            'reporter_initial' => 'Z',
             'module_id' => $this->pos->id,
             'application_id' => $this->risiiv->id,
             'test_session_id' => $this->sessionPos->id,
@@ -216,6 +224,7 @@ class BugReportTest extends TestCase
             'description' => 'Desc',
             'expected_result' => 'Exp',
             'actual_result' => 'Act',
+            'suspected_area' => 'backend',
             'severity' => 'low',
             'priority' => 'medium',
             'status' => 'fixed',
@@ -224,6 +233,9 @@ class BugReportTest extends TestCase
                 ['instruction' => 'Buka kasir.'],
             ],
         ])->assertRedirect("/bug-reports/{$dup->id}");
+
+        // Turning off override switched platform from ios -> android, so code updates to APK
+        $this->assertSame('Z-POSAPKBE26120001', $dup->fresh()->bug_code);
 
         $this->assertSame(
             ['Klik bayar.', 'Buka kasir.'],

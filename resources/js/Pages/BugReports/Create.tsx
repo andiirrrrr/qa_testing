@@ -2,7 +2,12 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { AppShell } from '@/layouts/AppShell';
 import { BugReportForm } from '@/features/bug-reports/BugReportForm';
-import type { ApplicationOption, ModuleOption, TestSessionOption } from '@/types';
+import type {
+    ApplicationOption,
+    BugCodeFormat,
+    ModuleOption,
+    TestSessionOption,
+} from '@/types';
 
 interface BugReportCreateProps {
     modules: ModuleOption[];
@@ -11,6 +16,7 @@ interface BugReportCreateProps {
     defaultModuleId: number | null;
     defaultApplicationId: number | null;
     defaultTestSessionId: number | null;
+    defaultBugCodeFormat: BugCodeFormat;
 }
 
 export default function BugReportCreate({
@@ -20,6 +26,7 @@ export default function BugReportCreate({
     defaultModuleId,
     defaultApplicationId,
     defaultTestSessionId,
+    defaultBugCodeFormat,
 }: BugReportCreateProps) {
     return (
         <AppShell title="Catat Bug Report">
@@ -49,6 +56,7 @@ export default function BugReportCreate({
                     defaultModuleId={defaultModuleId}
                     defaultApplicationId={defaultApplicationId}
                     defaultTestSessionId={defaultTestSessionId}
+                    defaultBugCodeFormat={defaultBugCodeFormat}
                     cancelHref={
                         defaultTestSessionId
                             ? `/test-sessions/${defaultTestSessionId}`

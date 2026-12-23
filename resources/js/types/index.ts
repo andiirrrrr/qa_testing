@@ -1,8 +1,7 @@
 export interface BugCodeFormat {
-    prefix: string;
-    separator: '-' | '_';
-    include_entity_code: boolean;
-    include_year: boolean;
+    initial: string;
+    platform_codes: Record<Platform, string>;
+    area_codes: Record<SuspectedArea, string>;
     digits: number;
 }
 
@@ -12,7 +11,7 @@ export interface UserPreferences {
     max_upload_size_mb?: number;
     webp_quality?: number;
     max_image_dimension?: number;
-    bug_code_formats?: Record<Platform, BugCodeFormat>;
+    bug_code_format?: BugCodeFormat;
 }
 
 export interface User {
@@ -153,6 +152,7 @@ export interface TestSessionOption {
 export interface BugReportItem {
     id: number;
     bug_code: string;
+    reporter_initial?: string | null;
     application_id: number | null;
     test_session_id: number;
     module_id: number;

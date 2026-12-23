@@ -127,12 +127,13 @@ class BugReportController extends Controller
         $defaultSession = $sessionId > 0 ? TestSession::find($sessionId) : null;
 
         return Inertia::render('BugReports/Create', [
-            'modules' => Module::query()->orderBy('name')->get(['id', 'name']),
+            'modules' => Module::query()->orderBy('name')->get(['id', 'code', 'name']),
             'applications' => Application::query()->orderBy('name')->get(['id', 'module_id', 'name', 'code']),
             'testSessions' => $this->sessionOptions(),
             'defaultModuleId' => $defaultSession?->module_id,
             'defaultApplicationId' => $defaultSession?->application_id,
             'defaultTestSessionId' => $defaultSession?->id,
+            'defaultBugCodeFormat' => $this->settingsService->getBugCodeFormat($request->user()),
         ]);
     }
 
@@ -144,17 +145,20 @@ class BugReportController extends Controller
             unset($validated['steps']);
 
             $session = TestSession::findOrFail($validated['test_session_id']);
-            $year = Carbon::parse($validated['discovered_date'])->year;
+            $format = $this->settingsService->getBugCodeFormat($request->user());
+            $initial = $this->bugCodeService->sanitizeSegment($validated['reporter_initial'] ?? null, $format['initial'], 4);
 
             $attributes = $this->resolveContextAttributes($validated, $session);
+            $attributes['reporter_initial'] = $initial;
             $attributes['module_id'] = $session->module_id;
             $attributes['application_id'] = $session->application_id;
             $attributes['bug_code'] = $this->bugCodeService->nextCode(
                 $request->user(),
-                (string) $attributes['platform'],
-                $year,
+                $initial,
                 $session->module_id,
-                $session->application_id,
+                (string) $attributes['platform'],
+                (string) $attributes['suspected_area'],
+                $attributes['discovered_date'],
             );
 
             $bug = BugReport::create($attributes);
@@ -183,15 +187,16 @@ class BugReportController extends Controller
         ]);
     }
 
-    public function edit(BugReport $bugReport): Response
+    public function edit(Request $request, BugReport $bugReport): Response
     {
         $bugReport->load(['steps', 'testSession']);
 
         return Inertia::render('BugReports/Edit', [
             'bugReport' => $bugReport,
-            'modules' => Module::query()->orderBy('name')->get(['id', 'name']),
+            'modules' => Module::query()->orderBy('name')->get(['id', 'code', 'name']),
             'applications' => Application::query()->orderBy('name')->get(['id', 'module_id', 'name', 'code']),
             'testSessions' => $this->sessionOptions(),
+            'defaultBugCodeFormat' => $this->settingsService->getBugCodeFormat($request->user()),
         ]);
     }
 
@@ -203,9 +208,38 @@ class BugReportController extends Controller
             unset($validated['steps']);
 
             $session = TestSession::findOrFail($validated['test_session_id']);
+            $format = $this->settingsService->getBugCodeFormat($request->user());
+            $initial = $this->bugCodeService->sanitizeSegment(
+                $validated['reporter_initial'] ?? $bugReport->reporter_initial,
+                $format['initial'],
+                4
+            );
+
             $attributes = $this->resolveContextAttributes($validated, $session);
+            $attributes['reporter_initial'] = $initial;
             $attributes['module_id'] = $session->module_id;
             $attributes['application_id'] = $session->application_id;
+
+            $matches = $this->bugCodeService->matchesSignature(
+                (string) $bugReport->bug_code,
+                $request->user(),
+                $initial,
+                $session->module_id,
+                (string) $attributes['platform'],
+                (string) $attributes['suspected_area'],
+                $attributes['discovered_date'],
+            );
+
+            if (! $matches) {
+                $attributes['bug_code'] = $this->bugCodeService->nextCode(
+                    $request->user(),
+                    $initial,
+                    $session->module_id,
+                    (string) $attributes['platform'],
+                    (string) $attributes['suspected_area'],
+                    $attributes['discovered_date'],
+                );
+            }
 
             $bugReport->update($attributes);
             $this->syncSteps($bugReport, $steps);
@@ -247,12 +281,16 @@ class BugReportController extends Controller
                 'browser_name',
                 'browser_version',
             ]);
+            $format = $this->settingsService->getBugCodeFormat($request->user());
+            $initial = $this->bugCodeService->sanitizeSegment($bugReport->reporter_initial, $format['initial'], 4);
+            $data['reporter_initial'] = $initial;
             $data['bug_code'] = $this->bugCodeService->nextCode(
                 $request->user(),
-                (string) $bugReport->platform,
-                $year,
+                $initial,
                 $bugReport->module_id,
-                $bugReport->application_id,
+                (string) $bugReport->platform,
+                $bugReport->suspected_area,
+                $bugReport->discovered_date,
             );
             $data['title'] = mb_substr($bugReport->title.' (Copy)', 0, 200);
             $data['status'] = 'open';

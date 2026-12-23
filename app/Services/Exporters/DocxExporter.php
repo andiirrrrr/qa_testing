@@ -229,7 +229,10 @@ class DocxExporter
                         $metaTbl = $section->addTable($tableStyle);
                         $metaTbl->addRow(null, ['cantSplit' => true]);
                         $metaTbl->addCell(25 * 50, $headerBg)->addText('Aplikasi', $headerFont);
-                        $metaTbl->addCell(25 * 50)->addText($bug->application?->name ?? '-', $cellFont);
+                        $metaTbl->addCell(25 * 50)->addText(
+                        $bug->application?->name ?? ($bug->platform === 'website' ? 'Website' : '-'),
+                        $cellFont
+                    );
                         $metaTbl->addCell(25 * 50, $headerBg)->addText('Modul', $headerFont);
                         $metaTbl->addCell(25 * 50)->addText($bug->module?->name ?? '-', $cellFont);
 

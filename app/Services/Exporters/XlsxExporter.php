@@ -347,7 +347,7 @@ class XlsxExporter
         foreach ($sessions as $s) {
             $sheet->fromArray([
                 "{$s->session_code} — {$s->name}",
-                $s->application?->name ?? '-',
+                $s->application?->name ?? ($s->platform === 'website' ? 'Website' : '-'),
                 $platformLabels[$s->platform] ?? $s->platform,
                 $envLabels[$s->environment] ?? $s->environment,
                 $s->app_version ?? '',

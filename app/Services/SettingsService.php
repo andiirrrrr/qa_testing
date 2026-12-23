@@ -14,13 +14,12 @@ class SettingsService
      *     max_upload_size_mb: int,
      *     webp_quality: int,
      *     max_image_dimension: int,
-     *     bug_code_formats: array<string, array{
-     *         prefix: string,
-     *         separator: string,
-     *         include_entity_code: bool,
-     *         include_year: bool,
+     *     bug_code_format: array{
+     *         initial: string,
+     *         platform_codes: array<string, string>,
+     *         area_codes: array<string, string>,
      *         digits: int
-     *     }>
+     *     }
      * }
      */
     public function getPreferences(?User $user): array
@@ -31,7 +30,7 @@ class SettingsService
             'max_upload_size_mb' => 10,
             'webp_quality' => 88,
             'max_image_dimension' => 1920,
-            'bug_code_formats' => self::defaultBugCodeFormats(),
+            'bug_code_format' => self::defaultBugCodeFormat(),
         ]);
 
         $prefs = array_merge($defaults, $user?->preferences ?? []);
@@ -42,76 +41,84 @@ class SettingsService
             'max_upload_size_mb' => max(1, min(50, (int) $prefs['max_upload_size_mb'])),
             'webp_quality' => max(50, min(100, (int) $prefs['webp_quality'])),
             'max_image_dimension' => max(800, min(4096, (int) $prefs['max_image_dimension'])),
-            'bug_code_formats' => $this->getBugCodeFormats($user),
+            'bug_code_format' => $this->getBugCodeFormat($user),
         ];
     }
 
     /**
-     * @return array<string, array{prefix: string, separator: string, include_entity_code: bool, include_year: bool, digits: int}>
+     * @return array{
+     *     initial: string,
+     *     platform_codes: array<string, string>,
+     *     area_codes: array<string, string>,
+     *     digits: int
+     * }
      */
-    public static function defaultBugCodeFormats(): array
+    public static function defaultBugCodeFormat(): array
     {
-        return config('qa.defaults.bug_code_formats', [
-            'website' => ['prefix' => 'WEB', 'separator' => '-', 'include_entity_code' => true, 'include_year' => true, 'digits' => 4],
-            'android' => ['prefix' => 'AND', 'separator' => '-', 'include_entity_code' => true, 'include_year' => true, 'digits' => 4],
-            'ios' => ['prefix' => 'IOS', 'separator' => '-', 'include_entity_code' => true, 'include_year' => true, 'digits' => 4],
-        ]);
+        return [
+            'initial' => (string) config('qa.defaults.bug_code_format.initial', 'A'),
+            'platform_codes' => (array) config('qa.defaults.bug_code_format.platform_codes', [
+                'website' => 'WEB',
+                'ios' => 'APP',
+                'android' => 'APK',
+            ]),
+            'area_codes' => (array) config('qa.defaults.bug_code_format.area_codes', [
+                'frontend' => 'FE',
+                'backend' => 'BE',
+                'database' => 'DB',
+                'api_integration' => 'API',
+                'infrastructure' => 'INF',
+                'unknown' => 'UNK',
+            ]),
+            'digits' => (int) config('qa.defaults.bug_code_format.digits', 4),
+        ];
     }
 
     /**
-     * @return array<string, array{prefix: string, separator: string, include_entity_code: bool, include_year: bool, digits: int}>
+     * @return array{
+     *     initial: string,
+     *     platform_codes: array<string, string>,
+     *     area_codes: array<string, string>,
+     *     digits: int
+     * }
      */
-    public function getBugCodeFormats(?User $user = null): array
+    public function getBugCodeFormat(?User $user = null): array
     {
-        $defaults = self::defaultBugCodeFormats();
-        $saved = (array) ($user?->preferences['bug_code_formats'] ?? []);
-        $legacy = (array) ($user?->preferences['bug_code_format'] ?? []);
+        $defaults = self::defaultBugCodeFormat();
+        $saved = (array) ($user?->preferences['bug_code_format'] ?? []);
 
-        $result = [];
-        foreach (['website', 'android', 'ios'] as $platform) {
-            $raw = isset($saved[$platform]) && is_array($saved[$platform])
-                ? array_merge($defaults[$platform], $saved[$platform])
-                : (! empty($legacy) ? array_merge($defaults[$platform], $legacy) : $defaults[$platform]);
+        $initial = $this->sanitizeSegment($saved['initial'] ?? $defaults['initial'], $defaults['initial'], 4);
 
-            $result[$platform] = $this->normalizeBugCodeFormat($raw, $defaults[$platform]['prefix']);
+        $platformCodes = [];
+        $savedPlatforms = (array) ($saved['platform_codes'] ?? []);
+        foreach ($defaults['platform_codes'] as $key => $fallback) {
+            $platformCodes[$key] = $this->sanitizeSegment($savedPlatforms[$key] ?? $fallback, $fallback, 6);
         }
 
-        return $result;
-    }
-
-    /**
-     * @return array{prefix: string, separator: string, include_entity_code: bool, include_year: bool, digits: int}
-     */
-    public function getBugCodeFormatForPlatform(?User $user, string $platform): array
-    {
-        $all = $this->getBugCodeFormats($user);
-
-        return $all[$platform] ?? $all['website'];
-    }
-
-    /**
-     * @param  array<string, mixed>  $raw
-     * @return array{prefix: string, separator: string, include_entity_code: bool, include_year: bool, digits: int}
-     */
-    private function normalizeBugCodeFormat(array $raw, string $fallbackPrefix): array
-    {
-        $prefix = strtoupper(trim((string) ($raw['prefix'] ?? $fallbackPrefix)));
-        if ($prefix === '' || ! preg_match('/^[A-Z0-9][A-Z0-9\-_]{0,11}$/', $prefix)) {
-            $prefix = $fallbackPrefix;
+        $areaCodes = [];
+        $savedAreas = (array) ($saved['area_codes'] ?? []);
+        foreach ($defaults['area_codes'] as $key => $fallback) {
+            $areaCodes[$key] = $this->sanitizeSegment($savedAreas[$key] ?? $fallback, $fallback, 6);
         }
 
-        $separator = in_array($raw['separator'] ?? '-', ['-', '_'], true) ? (string) $raw['separator'] : '-';
-        $includeEntityCode = array_key_exists('include_entity_code', $raw) ? (bool) $raw['include_entity_code'] : true;
-        $includeYear = (bool) ($raw['include_year'] ?? true);
-        $digits = max(3, min(6, (int) ($raw['digits'] ?? 4)));
+        $digits = max(3, min(6, (int) ($saved['digits'] ?? $defaults['digits'])));
 
         return [
-            'prefix' => $prefix,
-            'separator' => $separator,
-            'include_entity_code' => $includeEntityCode,
-            'include_year' => $includeYear,
+            'initial' => $initial,
+            'platform_codes' => $platformCodes,
+            'area_codes' => $areaCodes,
             'digits' => $digits,
         ];
+    }
+
+    private function sanitizeSegment(mixed $value, string $fallback, int $maxLength): string
+    {
+        $clean = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', trim((string) $value)));
+        if ($clean === '') {
+            return $fallback;
+        }
+
+        return substr($clean, 0, $maxLength);
     }
 
     /**

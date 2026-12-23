@@ -98,7 +98,8 @@ class ReportBuilderController extends Controller
                 'bug_code' => $bug->bug_code,
                 'title' => $bug->title,
                 'application_id' => $bug->application_id,
-                'application_name' => $bug->application?->name ?? '-',
+                'application_name' => $bug->application?->name
+                    ?? ($bug->platform === 'website' ? 'Website' : '-'),
                 'module_id' => $bug->module_id,
                 'module_name' => $bug->module?->name ?? '-',
                 'session_code' => $bug->testSession?->session_code ?? '-',

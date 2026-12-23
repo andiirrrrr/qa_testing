@@ -3,61 +3,84 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { AppShell } from '@/layouts/AppShell';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Spinner } from '@/components/ui/Spinner';
-import { PLATFORM_LABELS, formatBytes } from '@/utils/format';
+import { formatBytes } from '@/utils/format';
 import type {
     BugCodeFormat,
     Platform,
     SharedPageProps,
     StorageUsage,
+    SuspectedArea,
     SystemInfo,
     UserPreferences,
 } from '@/types';
 
-interface PlatformBugStats {
+interface BugCodeStats {
     active_count: number;
+    missing_area_count: number;
     sample_code: string | null;
-    sample_entity_code: string;
-    sample_year: number;
+    sample_module_code: string;
+    sample_yymm: string;
 }
 
 interface SettingsProps {
     preferences: Required<UserPreferences>;
     storageUsage: StorageUsage;
-    bugCodePlatformStats: Record<Platform, PlatformBugStats>;
+    bugCodeStats: BugCodeStats;
     systemInfo: SystemInfo;
 }
 
-const PLATFORM_ORDER: Platform[] = ['website', 'android', 'ios'];
+const AREA_FIELDS: Array<{ key: SuspectedArea; label: string }> = [
+    { key: 'frontend', label: 'Frontend' },
+    { key: 'backend', label: 'Backend' },
+    { key: 'database', label: 'Database' },
+    { key: 'api_integration', label: 'API / Integration' },
+    { key: 'infrastructure', label: 'Infrastructure' },
+    { key: 'unknown', label: 'Unknown' },
+];
+
+const PLATFORM_FIELDS: Array<{ key: Platform; label: string }> = [
+    { key: 'website', label: 'Website' },
+    { key: 'ios', label: 'iOS' },
+    { key: 'android', label: 'Android' },
+];
+
+function sanitizeSegment(value: string, fallback: string, maxLen: number): string {
+    const clean = value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    return (clean || fallback).slice(0, maxLen);
+}
 
 function previewBugCode(
     format: BugCodeFormat,
-    number: number,
-    year: number,
-    entityCode: string,
+    moduleCode: string,
+    platform: Platform,
+    area: SuspectedArea,
+    yymm: string,
+    seq = 1,
 ): string {
-    const cleanPrefix = format.prefix.trim().toUpperCase() || 'BUG';
-    const cleanEntity = entityCode.trim().toUpperCase();
-    const parts: string[] = [];
-    if (format.include_entity_code && cleanEntity) {
-        parts.push(cleanEntity);
-    }
-    parts.push(cleanPrefix);
-    if (format.include_year) {
-        parts.push(String(year));
-    }
-    parts.push(String(number).padStart(format.digits, '0'));
-    return parts.join(format.separator);
+    const initial = sanitizeSegment(format.initial, 'A', 4);
+    const mod = sanitizeSegment(moduleCode, 'POS', 12);
+    const plat = sanitizeSegment(
+        format.platform_codes[platform] ?? '',
+        platform === 'ios' ? 'APP' : platform === 'android' ? 'APK' : 'WEB',
+        6,
+    );
+    const areaCode = sanitizeSegment(
+        format.area_codes[area] ?? '',
+        area === 'backend' ? 'BE' : area === 'frontend' ? 'FE' : 'UNK',
+        6,
+    );
+    const num = String(seq).padStart(format.digits || 4, '0');
+    return `${initial}-${mod}${plat}${areaCode}${yymm}${num}`;
 }
 
 export default function Settings({
     preferences,
     storageUsage,
-    bugCodePlatformStats,
+    bugCodeStats,
     systemInfo,
 }: SettingsProps) {
     const { auth } = usePage<SharedPageProps>().props;
     const user = auth.user;
-    const [activePlatform, setActivePlatform] = useState<Platform>('website');
     const [confirmFormatOpen, setConfirmFormatOpen] = useState(false);
 
     const profileForm = useForm({
@@ -79,55 +102,32 @@ export default function Settings({
         max_image_dimension: String(preferences.max_image_dimension),
     });
 
-    const bugFormatForm = useForm({
-        platform: 'website' as Platform,
-        prefix: preferences.bug_code_formats.website.prefix,
-        separator: preferences.bug_code_formats.website.separator,
-        include_entity_code: preferences.bug_code_formats.website.include_entity_code,
-        include_year: preferences.bug_code_formats.website.include_year,
-        digits: String(preferences.bug_code_formats.website.digits),
+    const bugFormatForm = useForm<{
+        initial: string;
+        platform_codes: Record<Platform, string>;
+        area_codes: Record<SuspectedArea, string>;
+        digits: string;
+        apply_initial_to_all: boolean;
+        resequence: boolean;
+    }>({
+        initial: preferences.bug_code_format.initial,
+        platform_codes: { ...preferences.bug_code_format.platform_codes },
+        area_codes: { ...preferences.bug_code_format.area_codes },
+        digits: String(preferences.bug_code_format.digits),
+        apply_initial_to_all: true,
         resequence: false,
     });
 
-    const activeStats = bugCodePlatformStats[activePlatform] ?? {
-        active_count: 0,
-        sample_code: null,
-        sample_entity_code: activePlatform === 'website' ? 'HR' : 'HMV',
-        sample_year: new Date().getFullYear(),
+    const previewFormat: BugCodeFormat = {
+        initial: bugFormatForm.data.initial,
+        platform_codes: bugFormatForm.data.platform_codes,
+        area_codes: bugFormatForm.data.area_codes,
+        digits: Number(bugFormatForm.data.digits) || 4,
     };
-    const sampleNumberMatch = activeStats.sample_code?.match(/(\d+)$/);
-    const sampleNumber = bugFormatForm.data.resequence
-        ? 1
-        : sampleNumberMatch
-          ? Number(sampleNumberMatch[1])
-          : 1;
-    const previewExample = previewBugCode(
-        {
-            prefix: bugFormatForm.data.prefix,
-            separator: bugFormatForm.data.separator,
-            include_entity_code: bugFormatForm.data.include_entity_code,
-            include_year: bugFormatForm.data.include_year,
-            digits: Number(bugFormatForm.data.digits) || 4,
-        },
-        sampleNumber,
-        activeStats.sample_year,
-        activeStats.sample_entity_code,
-    );
 
-    function switchPlatformTab(platform: Platform) {
-        const cfg = preferences.bug_code_formats[platform];
-        setActivePlatform(platform);
-        bugFormatForm.clearErrors();
-        bugFormatForm.setData({
-            platform,
-            prefix: cfg.prefix,
-            separator: cfg.separator,
-            include_entity_code: cfg.include_entity_code,
-            include_year: cfg.include_year,
-            digits: String(cfg.digits),
-            resequence: false,
-        });
-    }
+    const previewWeb = previewBugCode(previewFormat, 'HR', 'website', 'frontend', bugCodeStats.sample_yymm);
+    const previewIos = previewBugCode(previewFormat, bugCodeStats.sample_module_code, 'ios', 'frontend', bugCodeStats.sample_yymm);
+    const previewAndroid = previewBugCode(previewFormat, bugCodeStats.sample_module_code, 'android', 'backend', bugCodeStats.sample_yymm);
 
     function handleProfileSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -160,7 +160,7 @@ export default function Settings({
 
     function handleBugFormatSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
-        if (activeStats.active_count > 0) {
+        if (bugCodeStats.active_count > 0) {
             setConfirmFormatOpen(true);
             return;
         }
@@ -338,112 +338,49 @@ export default function Settings({
                     </section>
                 </div>
 
-                {/* Bug Code Format per Platform */}
+                {/* Bug Code Format */}
                 <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-                    <h2 className="text-base font-semibold text-slate-900">
-                        Format Kode Bug per Platform
-                    </h2>
+                    <h2 className="text-base font-semibold text-slate-900">Format Kode Bug</h2>
                     <p className="mt-1 text-sm text-slate-500">
-                        Atur identitas kode bug berbeda untuk masing-masing platform (Website,
-                        Android, dan iOS). Saat disimpan, seluruh bug aktif pada platform yang
-                        dipilih akan langsung disesuaikan.
+                        Pola otomatis:{' '}
+                        <span className="font-mono text-xs font-medium text-slate-700">
+                            {'{INISIAL}-{MODUL}{PLATFORM}{AREA}{YYMM}{NOMOR}'}
+                        </span>
+                        . Saat diterapkan, seluruh bug aktif akan diperbarui mengikuti format ini.
                     </p>
 
-                    <div
-                        className="mt-4 inline-flex flex-wrap gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-1"
-                        role="tablist"
-                        aria-label="Pilih platform format kode bug"
-                    >
-                        {PLATFORM_ORDER.map((platform) => {
-                            const selected = activePlatform === platform;
-                            const count = bugCodePlatformStats[platform]?.active_count ?? 0;
-                            return (
-                                <button
-                                    key={platform}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={selected}
-                                    onClick={() => switchPlatformTab(platform)}
-                                    className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition ${
-                                        selected
-                                            ? 'bg-slate-900 text-white shadow-xs'
-                                            : 'text-slate-600 hover:bg-white hover:text-slate-900'
-                                    }`}
-                                >
-                                    <span>{PLATFORM_LABELS[platform]}</span>
-                                    <span
-                                        className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
-                                            selected
-                                                ? 'bg-white/20 text-white'
-                                                : 'bg-slate-200 text-slate-600'
-                                        }`}
-                                    >
-                                        {count}
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    <form onSubmit={handleBugFormatSubmit} className="mt-4 space-y-4" noValidate>
-                        <div className="grid gap-4 sm:grid-cols-3">
+                    <form onSubmit={handleBugFormatSubmit} className="mt-4 space-y-5" noValidate>
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             <div>
                                 <label
-                                    htmlFor="bug-format-prefix"
+                                    htmlFor="bug-format-initial"
                                     className="block text-sm font-medium text-slate-700"
                                 >
-                                    Prefix ({PLATFORM_LABELS[activePlatform]}){' '}
-                                    <span className="text-red-500">*</span>
+                                    Inisial Default <span className="text-red-500">*</span>
                                 </label>
                                 <input
-                                    id="bug-format-prefix"
+                                    id="bug-format-initial"
                                     type="text"
-                                    maxLength={12}
-                                    placeholder="BUG"
-                                    value={bugFormatForm.data.prefix}
+                                    maxLength={4}
+                                    placeholder="A"
+                                    value={bugFormatForm.data.initial}
                                     onChange={(e) =>
                                         bugFormatForm.setData(
-                                            'prefix',
-                                            e.target.value.toUpperCase(),
+                                            'initial',
+                                            e.target.value
+                                                .replace(/[^A-Za-z0-9]/g, '')
+                                                .toUpperCase(),
                                         )
                                     }
-                                    className={`mt-1.5 block w-full rounded-lg border bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 ${
-                                        bugFormatForm.errors.prefix
+                                    className={`mt-1.5 block w-full rounded-lg border bg-white px-3 py-2 font-mono text-sm uppercase text-slate-900 focus:outline-none focus:ring-2 ${
+                                        bugFormatForm.errors.initial
                                             ? 'border-red-300 focus:border-red-500 focus:ring-red-100'
                                             : 'border-slate-300 focus:border-brand-500 focus:ring-brand-100'
                                     }`}
                                 />
-                                {bugFormatForm.errors.prefix && (
+                                {bugFormatForm.errors.initial && (
                                     <p className="mt-1 text-xs text-red-600">
-                                        {bugFormatForm.errors.prefix}
-                                    </p>
-                                )}
-                            </div>
-
-                            <div>
-                                <label
-                                    htmlFor="bug-format-separator"
-                                    className="block text-sm font-medium text-slate-700"
-                                >
-                                    Pemisah
-                                </label>
-                                <select
-                                    id="bug-format-separator"
-                                    value={bugFormatForm.data.separator}
-                                    onChange={(e) =>
-                                        bugFormatForm.setData(
-                                            'separator',
-                                            e.target.value as '-' | '_',
-                                        )
-                                    }
-                                    className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-                                >
-                                    <option value="-">Strip ( - )</option>
-                                    <option value="_">Underscore ( _ )</option>
-                                </select>
-                                {bugFormatForm.errors.separator && (
-                                    <p className="mt-1 text-xs text-red-600">
-                                        {bugFormatForm.errors.separator}
+                                        {bugFormatForm.errors.initial}
                                     </p>
                                 )}
                             </div>
@@ -453,7 +390,7 @@ export default function Settings({
                                     htmlFor="bug-format-digits"
                                     className="block text-sm font-medium text-slate-700"
                                 >
-                                    Jumlah Digit Angka
+                                    Jumlah Digit Nomor
                                 </label>
                                 <select
                                     id="bug-format-digits"
@@ -474,38 +411,95 @@ export default function Settings({
                                     </p>
                                 )}
                             </div>
+
+                            <div className="sm:col-span-2">
+                                <p className="block text-sm font-medium text-slate-700">
+                                    Kode Platform
+                                </p>
+                                <div className="mt-1.5 grid grid-cols-3 gap-2">
+                                    {PLATFORM_FIELDS.map(({ key, label }) => (
+                                        <div key={key}>
+                                            <label
+                                                htmlFor={`bug-plat-${key}`}
+                                                className="sr-only"
+                                            >
+                                                Kode {label}
+                                            </label>
+                                            <div className="relative">
+                                                <input
+                                                    id={`bug-plat-${key}`}
+                                                    type="text"
+                                                    maxLength={6}
+                                                    value={bugFormatForm.data.platform_codes[key]}
+                                                    onChange={(e) =>
+                                                        bugFormatForm.setData('platform_codes', {
+                                                            ...bugFormatForm.data.platform_codes,
+                                                            [key]: e.target.value
+                                                                .replace(/[^A-Za-z0-9]/g, '')
+                                                                .toUpperCase(),
+                                                        })
+                                                    }
+                                                    className="block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs uppercase text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                                                />
+                                                <span className="mt-0.5 block text-[10px] text-slate-500">
+                                                    {label}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <p className="block text-sm font-medium text-slate-700">
+                                Kode Suspected Area
+                            </p>
+                            <div className="mt-1.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                                {AREA_FIELDS.map(({ key, label }) => (
+                                    <div key={key}>
+                                        <label
+                                            htmlFor={`bug-area-code-${key}`}
+                                            className="block text-[11px] font-medium text-slate-500"
+                                        >
+                                            {label}
+                                        </label>
+                                        <input
+                                            id={`bug-area-code-${key}`}
+                                            type="text"
+                                            maxLength={6}
+                                            value={bugFormatForm.data.area_codes[key]}
+                                            onChange={(e) =>
+                                                bugFormatForm.setData('area_codes', {
+                                                    ...bugFormatForm.data.area_codes,
+                                                    [key]: e.target.value
+                                                        .replace(/[^A-Za-z0-9]/g, '')
+                                                        .toUpperCase(),
+                                                })
+                                            }
+                                            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs uppercase text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
                         </div>
 
                         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
                             <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
                                 <input
                                     type="checkbox"
-                                    checked={bugFormatForm.data.include_entity_code}
+                                    checked={bugFormatForm.data.apply_initial_to_all}
                                     onChange={(e) =>
                                         bugFormatForm.setData(
-                                            'include_entity_code',
+                                            'apply_initial_to_all',
                                             e.target.checked,
                                         )
                                     }
                                     className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
                                 />
                                 <span>
-                                    {activePlatform === 'website'
-                                        ? 'Sertakan kode modul (mis. HR, POS)'
-                                        : 'Sertakan kode aplikasi (mis. HMV, RS, CSH)'}
+                                    Terapkan inisial default ke semua bug yang sudah ada
                                 </span>
-                            </label>
-
-                            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                                <input
-                                    type="checkbox"
-                                    checked={bugFormatForm.data.include_year}
-                                    onChange={(e) =>
-                                        bugFormatForm.setData('include_year', e.target.checked)
-                                    }
-                                    className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
-                                />
-                                <span>Sertakan tahun (contoh: {activeStats.sample_year})</span>
                             </label>
 
                             <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
@@ -517,33 +511,37 @@ export default function Settings({
                                     }
                                     className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-500"
                                 />
-                                <span>
-                                    Urutkan ulang bug {PLATFORM_LABELS[activePlatform]} mulai dari 1
-                                </span>
+                                <span>Urutkan ulang nomor mulai dari 1 per grup</span>
                             </label>
                         </div>
 
                         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-sm">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-slate-600">
-                                    Contoh hasil ({PLATFORM_LABELS[activePlatform]}):
+                            <p className="text-xs font-medium text-slate-600">Contoh hasil:</p>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                                <span className="rounded bg-slate-900 px-2.5 py-1 font-mono text-xs font-semibold text-white">
+                                    {previewWeb}
                                 </span>
-                                {activeStats.sample_code && (
-                                    <>
-                                        <span className="rounded bg-white px-2 py-0.5 font-mono text-xs text-slate-500 ring-1 ring-slate-200">
-                                            {activeStats.sample_code}
-                                        </span>
-                                        <span className="text-slate-400">→</span>
-                                    </>
-                                )}
-                                <span className="rounded bg-slate-900 px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
-                                    {previewExample}
+                                <span className="rounded bg-slate-900 px-2.5 py-1 font-mono text-xs font-semibold text-white">
+                                    {previewIos}
+                                </span>
+                                <span className="rounded bg-slate-900 px-2.5 py-1 font-mono text-xs font-semibold text-white">
+                                    {previewAndroid}
                                 </span>
                             </div>
-                            <p className="mt-1.5 text-xs text-slate-500">
-                                {activeStats.active_count > 0
-                                    ? `${activeStats.active_count} bug aktif ${PLATFORM_LABELS[activePlatform]} akan langsung disesuaikan. Platform lain dan arsip snapshot Report History tidak berubah.`
-                                    : `Belum ada bug aktif ${PLATFORM_LABELS[activePlatform]}. Format ini akan digunakan saat bug ${PLATFORM_LABELS[activePlatform]} pertama dibuat.`}
+                            <p className="mt-2 text-xs text-slate-500">
+                                {bugCodeStats.active_count > 0
+                                    ? `${bugCodeStats.active_count} bug aktif akan langsung disesuaikan. Snapshot lama di Report History tidak berubah.`
+                                    : 'Belum ada bug aktif. Format ini akan digunakan saat bug pertama dibuat.'}
+                                {bugCodeStats.missing_area_count > 0 && (
+                                    <span className="mt-1 block text-amber-700">
+                                        Catatan: ada {bugCodeStats.missing_area_count} bug lama
+                                        dengan suspected area kosong — akan otomatis memakai kode{' '}
+                                        <span className="font-mono font-semibold">
+                                            {bugFormatForm.data.area_codes.unknown || 'UNK'}
+                                        </span>{' '}
+                                        sampai Anda melengkapinya.
+                                    </span>
+                                )}
                             </p>
                         </div>
 
@@ -555,9 +553,7 @@ export default function Settings({
                             {bugFormatForm.processing && (
                                 <Spinner className="h-4 w-4 text-white" />
                             )}
-                            <span>
-                                Terapkan Format {PLATFORM_LABELS[activePlatform]}
-                            </span>
+                            <span>Terapkan Format Kode Bug</span>
                         </button>
                     </form>
                 </section>
@@ -748,12 +744,12 @@ export default function Settings({
 
             <ConfirmDialog
                 open={confirmFormatOpen}
-                title={`Terapkan format kode bug ${PLATFORM_LABELS[activePlatform]}?`}
-                description={`Seluruh ${activeStats.active_count} bug aktif pada platform ${PLATFORM_LABELS[activePlatform]} akan diubah kodenya menjadi format seperti "${previewExample}". ${
+                title="Terapkan format kode bug baru?"
+                description={`Seluruh ${bugCodeStats.active_count} bug aktif akan diubah kodenya menjadi format seperti "${previewIos}". ${
                     bugFormatForm.data.resequence
-                        ? 'Nomor urut akan dirapikan ulang mulai dari 1.'
+                        ? 'Nomor urut akan dirapikan ulang mulai dari 1 per grup modul/platform/area/bulan.'
                         : 'Nomor urut masing-masing bug akan dipertahankan sebisa mungkin.'
-                } Bug platform lain dan snapshot lama di Report History tetap tidak berubah.`}
+                } Snapshot lama di Report History tetap tidak berubah.`}
                 confirmLabel="Ya, Terapkan"
                 cancelLabel="Batal"
                 loading={bugFormatForm.processing}

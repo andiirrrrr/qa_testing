@@ -33,32 +33,26 @@ class SettingsController extends Controller
             $dbConnected = false;
         }
 
-        $platformStats = [];
-        foreach (['website', 'android', 'ios'] as $platform) {
-            $sampleBug = BugReport::query()
-                ->with(['module:id,name,code', 'application:id,name,code'])
-                ->where('platform', $platform)
-                ->orderBy('id')
-                ->first(['id', 'bug_code', 'module_id', 'application_id', 'discovered_date']);
+        $sampleBug = BugReport::query()
+            ->with(['module:id,name,code'])
+            ->orderBy('id')
+            ->first(['id', 'bug_code', 'reporter_initial', 'module_id', 'platform', 'suspected_area', 'discovered_date']);
 
-            $sampleEntity = $sampleBug
-                ? $this->bugCodeService->resolveEntityCode($platform, $sampleBug->module, $sampleBug->application)
-                : ($platform === 'website' ? 'HR' : 'HMV');
-
-            $platformStats[$platform] = [
-                'active_count' => BugReport::query()->where('platform', $platform)->count(),
-                'sample_code' => $sampleBug?->bug_code,
-                'sample_entity_code' => $sampleEntity,
-                'sample_year' => $sampleBug?->discovered_date
-                    ? (int) $sampleBug->discovered_date->format('Y')
-                    : (int) now()->year,
-            ];
-        }
+        $activeCount = BugReport::query()->count();
+        $missingAreaCount = BugReport::query()->whereNull('suspected_area')->count();
 
         return Inertia::render('Settings', [
             'preferences' => $this->settingsService->getPreferences($request->user()),
             'storageUsage' => $this->settingsService->getStorageUsage(),
-            'bugCodePlatformStats' => $platformStats,
+            'bugCodeStats' => [
+                'active_count' => $activeCount,
+                'missing_area_count' => $missingAreaCount,
+                'sample_code' => $sampleBug?->bug_code,
+                'sample_module_code' => $sampleBug
+                    ? $this->bugCodeService->resolveModuleCode($sampleBug->module)
+                    : 'POS',
+                'sample_yymm' => $this->bugCodeService->formatPeriod($sampleBug?->discovered_date),
+            ],
             'systemInfo' => [
                 'database_name' => (string) config('database.connections.'.config('database.default').'.database'),
                 'database_connected' => $dbConnected,
@@ -112,52 +106,52 @@ class SettingsController extends Controller
     public function updateBugCodeFormat(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'platform' => ['required', 'string', 'in:website,android,ios'],
-            'prefix' => ['required', 'string', 'max:12', 'regex:/^[A-Za-z0-9][A-Za-z0-9\-_]*$/'],
-            'separator' => ['required', 'string', 'in:-,_'],
-            'include_entity_code' => ['required', 'boolean'],
-            'include_year' => ['required', 'boolean'],
+            'initial' => ['required', 'string', 'max:4', 'regex:/^[A-Za-z0-9]+$/'],
+            'platform_codes' => ['required', 'array'],
+            'platform_codes.website' => ['required', 'string', 'max:6', 'regex:/^[A-Za-z0-9]+$/'],
+            'platform_codes.ios' => ['required', 'string', 'max:6', 'regex:/^[A-Za-z0-9]+$/'],
+            'platform_codes.android' => ['required', 'string', 'max:6', 'regex:/^[A-Za-z0-9]+$/'],
+            'area_codes' => ['required', 'array'],
+            'area_codes.frontend' => ['required', 'string', 'max:6', 'regex:/^[A-Za-z0-9]+$/'],
+            'area_codes.backend' => ['required', 'string', 'max:6', 'regex:/^[A-Za-z0-9]+$/'],
+            'area_codes.database' => ['required', 'string', 'max:6', 'regex:/^[A-Za-z0-9]+$/'],
+            'area_codes.api_integration' => ['required', 'string', 'max:6', 'regex:/^[A-Za-z0-9]+$/'],
+            'area_codes.infrastructure' => ['required', 'string', 'max:6', 'regex:/^[A-Za-z0-9]+$/'],
+            'area_codes.unknown' => ['required', 'string', 'max:6', 'regex:/^[A-Za-z0-9]+$/'],
             'digits' => ['required', 'integer', 'min:3', 'max:6'],
+            'apply_initial_to_all' => ['sometimes', 'boolean'],
             'resequence' => ['sometimes', 'boolean'],
         ], [
-            'platform.required' => 'Platform wajib dipilih.',
-            'platform.in' => 'Platform tidak valid.',
-            'prefix.required' => 'Prefix kode bug wajib diisi.',
-            'prefix.max' => 'Prefix maksimal 12 karakter.',
-            'prefix.regex' => 'Prefix hanya boleh diawali huruf/angka dan berisi huruf, angka, tanda hubung (-), atau garis bawah (_).',
-            'separator.in' => 'Pemisah harus berupa tanda hubung (-) atau garis bawah (_).',
+            'initial.required' => 'Inisial wajib diisi.',
+            'initial.max' => 'Inisial maksimal 4 karakter.',
+            'initial.regex' => 'Inisial hanya boleh berisi huruf atau angka.',
             'digits.min' => 'Jumlah digit minimal 3.',
             'digits.max' => 'Jumlah digit maksimal 6.',
         ]);
 
-        $platform = (string) $validated['platform'];
-        $platformLabels = ['website' => 'Website', 'android' => 'Android', 'ios' => 'iOS'];
-        $platformLabel = $platformLabels[$platform] ?? $platform;
-
+        $upper = fn (string $v): string => strtoupper(trim($v));
         $format = [
-            'prefix' => strtoupper(trim($validated['prefix'])),
-            'separator' => (string) $validated['separator'],
-            'include_entity_code' => (bool) $validated['include_entity_code'],
-            'include_year' => (bool) $validated['include_year'],
+            'initial' => $upper($validated['initial']),
+            'platform_codes' => array_map($upper, $validated['platform_codes']),
+            'area_codes' => array_map($upper, $validated['area_codes']),
             'digits' => (int) $validated['digits'],
         ];
+        $applyInitialToAll = (bool) ($validated['apply_initial_to_all'] ?? true);
         $resequence = (bool) ($validated['resequence'] ?? false);
 
-        $updatedCount = $this->bugCodeService->applyFormatToPlatform($platform, $format, $resequence);
+        $updatedCount = $this->bugCodeService->applyFormatToAll($format, $applyInitialToAll, $resequence);
 
         $existing = (array) ($request->user()->preferences ?? []);
-        $formats = $this->settingsService->getBugCodeFormats($request->user());
-        $formats[$platform] = $format;
-        $existing['bug_code_formats'] = $formats;
-        unset($existing['bug_code_format']);
+        $existing['bug_code_format'] = $format;
+        unset($existing['bug_code_formats']);
 
         $request->user()->update([
             'preferences' => $existing,
         ]);
 
         $message = $updatedCount > 0
-            ? "Format kode bug {$platformLabel} berhasil disimpan dan {$updatedCount} bug {$platformLabel} telah diperbarui."
-            : "Format kode bug {$platformLabel} berhasil disimpan untuk bug {$platformLabel} baru berikutnya.";
+            ? "Format kode bug berhasil disimpan dan {$updatedCount} bug aktif telah diperbarui."
+            : 'Format kode bug berhasil disimpan untuk bug baru berikutnya.';
 
         return back()->with('success', $message);
     }
