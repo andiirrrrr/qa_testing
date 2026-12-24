@@ -731,6 +731,56 @@ export function ReportPreview({ payload, exporting, onBack, onExport }: ReportPr
                                                         {bug.title}
                                                     </h4>
 
+                                                    <div className="space-y-0.5 border-b border-slate-200 pb-2">
+                                                        <p className="text-[11px] text-slate-500">
+                                                            {[
+                                                                bug.application && `Aplikasi: ${bug.application.name}`,
+                                                                `Platform: ${PLATFORM_LABELS[bug.platform]}`,
+                                                                `Environment: ${ENVIRONMENT_LABELS[bug.environment]}`,
+                                                                [
+                                                                    bug.app_version,
+                                                                    bug.build_number,
+                                                                    bug.release_version,
+                                                                    bug.build_version,
+                                                                ].some(Boolean) &&
+                                                                    `Versi: ${[
+                                                                        bug.app_version,
+                                                                        bug.build_number,
+                                                                        bug.release_version,
+                                                                        bug.build_version,
+                                                                    ]
+                                                                        .filter(Boolean)
+                                                                        .join(' / ')}`,
+                                                                bug.test_session && `Session: ${bug.test_session.session_code}`,
+                                                                `Ditemukan: ${formatDate(bug.discovered_date)}`,
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' · ')}
+                                                        </p>
+                                                        {options.include_device_info &&
+                                                            (bug.device_name ||
+                                                                bug.os_name ||
+                                                                bug.browser_name) && (
+                                                                <p className="text-[11px] text-slate-500">
+                                                                    Perangkat:{' '}
+                                                                    {[
+                                                                        bug.device_name,
+                                                                        [bug.os_name, bug.os_version]
+                                                                            .filter(Boolean)
+                                                                            .join(' '),
+                                                                        [
+                                                                            bug.browser_name,
+                                                                            bug.browser_version,
+                                                                        ]
+                                                                            .filter(Boolean)
+                                                                            .join(' '),
+                                                                    ]
+                                                                        .filter(Boolean)
+                                                                        .join(' · ')}
+                                                                </p>
+                                                            )}
+                                                    </div>
+
                                                     {options.include_bug_details && (
                                                         <div className="space-y-2 text-xs text-slate-700">
                                                             <p className="whitespace-pre-line">
@@ -757,6 +807,17 @@ export function ReportPreview({ payload, exporting, onBack, onExport }: ReportPr
                                                         </div>
                                                     )}
 
+                                                    {options.include_bug_details && bug.preconditions && (
+                                                        <div className="text-xs">
+                                                            <p className="font-semibold text-slate-800">
+                                                                Preconditions:
+                                                            </p>
+                                                            <p className="mt-1 whitespace-pre-line text-slate-700">
+                                                                {bug.preconditions}
+                                                            </p>
+                                                        </div>
+                                                    )}
+
                                                     {options.include_reproduction_steps &&
                                                         (bug.steps?.length ?? 0) > 0 && (
                                                             <div className="text-xs">
@@ -780,35 +841,14 @@ export function ReportPreview({ payload, exporting, onBack, onExport }: ReportPr
                                                                     Analisis Awal QA (Dugaan):
                                                                 </p>
                                                                 <p className="mt-0.5 text-slate-600">
-                                                                    {bug.suspected_area
-                                                                        ? `${SUSPECTED_AREA_LABELS[bug.suspected_area]} — `
-                                                                        : ''}
-                                                                    {bug.suspected_cause || '-'}
-                                                                </p>
-                                                            </div>
-                                                        )}
-
-                                                    {options.include_device_info &&
-                                                        (bug.device_name ||
-                                                            bug.os_name ||
-                                                            bug.browser_name) && (
-                                                            <p className="text-[11px] text-slate-500">
-                                                                Perangkat:{' '}
-                                                                {[
-                                                                    bug.device_name,
-                                                                    [bug.os_name, bug.os_version]
-                                                                        .filter(Boolean)
-                                                                        .join(' '),
-                                                                    [
-                                                                        bug.browser_name,
-                                                                        bug.browser_version,
+                                                                    {[
+                                                                        bug.suspected_area && SUSPECTED_AREA_LABELS[bug.suspected_area],
+                                                                        bug.suspected_cause,
                                                                     ]
                                                                         .filter(Boolean)
-                                                                        .join(' '),
-                                                                ]
-                                                                    .filter(Boolean)
-                                                                    .join(' · ')}
-                                                            </p>
+                                                                        .join(' — ')}
+                                                                </p>
+                                                            </div>
                                                         )}
 
                                                     {options.include_evidence && (

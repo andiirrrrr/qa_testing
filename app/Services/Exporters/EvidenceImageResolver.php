@@ -5,12 +5,15 @@ namespace App\Services\Exporters;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Encoders\JpegEncoder;
 use Intervention\Image\Encoders\PngEncoder;
 use Intervention\Image\ImageManager;
 use Throwable;
 
 class EvidenceImageResolver
 {
+    private const JPEG_QUALITY = 90;
+
     /** @var array<int, string> */
     private array $tempFiles = [];
 
@@ -18,17 +21,18 @@ class EvidenceImageResolver
 
     public function __construct()
     {
-        $this->manager = new ImageManager(new Driver());
+        $this->manager = new ImageManager(new Driver);
     }
 
     /**
      * Resolve a private storage image path into an absolute local path safe for
-     * the target exporter. Converts WebP/AVIF to a temporary PNG for DOCX/XLSX
-     * (and optionally PDF fallback) to guarantee universal rendering compatibility.
+     * the target exporter. Converts WebP/AVIF to a temporary PNG for DOCX/XLSX.
+     * With $asJpeg (PDF), everything that is not already a JPEG becomes one: mPDF
+     * is very slow with transparent PNGs and produces much larger files.
      *
      * @return array{path: string, width: int, height: int}|null
      */
-    public function resolve(?string $relativePath, bool $forceCompatibleFormat = true): ?array
+    public function resolve(?string $relativePath, bool $forceCompatibleFormat = true, bool $asJpeg = false): ?array
     {
         if (! $relativePath) {
             return null;
@@ -50,7 +54,8 @@ class EvidenceImageResolver
         $extension = strtolower(pathinfo($absolutePath, PATHINFO_EXTENSION));
 
         // JPG and PNG are universally supported natively by mPDF, PHPWord, and PhpSpreadsheet
-        if (! $forceCompatibleFormat || in_array($extension, ['jpg', 'jpeg', 'png'], true)) {
+        $nativeExtensions = $asJpeg ? ['jpg', 'jpeg'] : ['jpg', 'jpeg', 'png'];
+        if (! $forceCompatibleFormat || in_array($extension, $nativeExtensions, true)) {
             return [
                 'path' => $absolutePath,
                 'width' => $width,
@@ -58,20 +63,23 @@ class EvidenceImageResolver
             ];
         }
 
-        // Convert WebP / AVIF / other formats to a clean temporary PNG
+        // Convert WebP / AVIF / other formats to a clean temporary file
         try {
             $tempDir = storage_path('app/private/temp/exports');
             if (! is_dir($tempDir)) {
                 mkdir($tempDir, 0755, true);
             }
 
-            $tempPath = $tempDir.DIRECTORY_SEPARATOR.'img_'.Str::uuid()->toString().'.png';
+            $tempPath = $tempDir.DIRECTORY_SEPARATOR.'img_'.Str::uuid()->toString().($asJpeg ? '.jpg' : '.png');
             $image = $this->manager->decodePath($absolutePath);
             $image->orient();
             $width = $image->width();
             $height = $image->height();
 
-            $encoded = $image->encode(new PngEncoder());
+            // JPEG has no transparency, so put transparent pixels on white
+            $encoded = $asJpeg
+                ? $image->fillTransparentAreas('ffffff')->encode(new JpegEncoder(quality: self::JPEG_QUALITY))
+                : $image->encode(new PngEncoder);
             file_put_contents($tempPath, $encoded->toString());
 
             $this->tempFiles[] = $tempPath;

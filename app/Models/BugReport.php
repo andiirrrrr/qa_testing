@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -71,6 +73,20 @@ class BugReport extends Model
             'discovered_date' => 'date:Y-m-d',
             'is_context_overridden' => 'boolean',
         ];
+    }
+
+    /**
+     * Most urgent first: priority, then severity, then bug code.
+     *
+     * @param  Builder<BugReport>  $query
+     */
+    #[Scope]
+    protected function orderByUrgency(Builder $query): void
+    {
+        $query
+            ->orderByRaw("CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END")
+            ->orderByRaw("CASE severity WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END")
+            ->orderBy('bug_code');
     }
 
     /**

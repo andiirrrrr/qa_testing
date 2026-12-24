@@ -111,7 +111,7 @@ class ReportDataService
                 'steps',
                 'evidences',
             ])
-            ->orderBy('bug_code');
+            ->orderByUrgency();
 
         if ($selectionMode === 'selected') {
             if ($selectedBugIds === []) {

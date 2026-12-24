@@ -91,7 +91,7 @@ class ReportBuilderController extends Controller
                 'testSession:id,module_id,application_id,session_code,name',
             ])
             ->withCount(['steps', 'evidences'])
-            ->orderBy('bug_code')
+            ->orderByUrgency()
             ->get()
             ->map(fn (BugReport $bug) => [
                 'id' => $bug->id,

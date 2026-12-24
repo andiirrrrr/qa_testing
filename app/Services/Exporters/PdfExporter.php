@@ -22,11 +22,11 @@ class PdfExporter
             $options = $payload['options'];
             $isLandscape = ($options['orientation'] ?? 'portrait') === 'landscape';
 
-            // Resolve all needed evidence images (native JPG/PNG, WebP converted safely if needed)
+            // Resolve all needed evidence images as JPEG, which mPDF embeds quickly and compactly
             $resolvedImages = [];
             if (! empty($options['include_evidence'])) {
                 foreach ($payload['evidences'] as $ev) {
-                    $resolved = $this->imageResolver->resolve($ev['file_path'] ?? null, forceCompatibleFormat: true);
+                    $resolved = $this->imageResolver->resolve($ev['file_path'] ?? null, forceCompatibleFormat: true, asJpeg: true);
                     if ($resolved !== null) {
                         $resolvedImages[$ev['id']] = $resolved;
                     }

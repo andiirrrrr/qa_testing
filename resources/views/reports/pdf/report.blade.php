@@ -45,8 +45,8 @@
     $maxRemainderW = $isLandscape ? 156 : 84;
     $maxRemainderH = $isLandscape ? 58 : 39;
 
-    $dateMinFormatted = !empty($meta['date_min']) ? \Carbon\Carbon::parse($meta['date_min'])->format('d M Y') : null;
-    $dateMaxFormatted = !empty($meta['date_max']) ? \Carbon\Carbon::parse($meta['date_max'])->format('d M Y') : null;
+    $dateMinFormatted = !empty($meta['date_min']) ? \Carbon\Carbon::parse($meta['date_min'])->locale('id')->translatedFormat('d M Y') : null;
+    $dateMaxFormatted = !empty($meta['date_max']) ? \Carbon\Carbon::parse($meta['date_max'])->locale('id')->translatedFormat('d M Y') : null;
     if ($dateMinFormatted && $dateMaxFormatted) {
         $periodText = $dateMinFormatted === $dateMaxFormatted
             ? $dateMinFormatted
@@ -120,17 +120,8 @@
             font-weight: bold;
             border-radius: 3pt;
         }
-        .bug-header-box {
-            background: #f8fafc;
-            border: 0.75pt solid #cbd5e1;
-            border-left: 3pt solid #0f172a;
-            padding: 6pt 8pt;
-            margin-bottom: 5pt;
-            page-break-inside: avoid;
-            page-break-after: avoid;
-        }
-        .bug-meta-table { width: 100%; border-collapse: collapse; margin-top: 3pt; font-size: 7.5pt; color: #475569; }
-        .bug-meta-table td { padding: 1.2pt 6pt 1.2pt 0; vertical-align: top; }
+        .bug-header { margin-bottom: 5pt; padding-bottom: 3pt; border-bottom: 0.6pt solid #cbd5e1; page-break-inside: avoid; page-break-after: avoid; }
+        .card-label { font-size: 8.2pt; font-weight: bold; color: #334155; margin-bottom: 2pt; }
         .result-table { width: 100%; border-collapse: separate; border-spacing: 5pt 0; margin: 3pt -5pt 5pt -5pt; page-break-inside: avoid; }
         .result-expected {
             width: 50%;
@@ -224,7 +215,7 @@
             Aplikasi: <strong>{{ implode(', ', $meta['applications']) ?: '-' }}</strong>
             &nbsp;|&nbsp; Tipe: {{ $meta['report_type'] === 'summary' ? 'Summary Report' : 'Individual Bug Report' }}
             &nbsp;|&nbsp; Periode: {{ $periodText }}
-            &nbsp;|&nbsp; Dibuat: {{ \Carbon\Carbon::parse($meta['generated_at'])->format('d M Y H:i') }}
+            &nbsp;|&nbsp; Dibuat: {{ \Carbon\Carbon::parse($meta['generated_at'])->locale('id')->translatedFormat('d M Y H:i') }}
         </p>
     </div>
 
@@ -318,7 +309,7 @@
                         <td class="mono" style="font-size:7.3pt;white-space:nowrap;">
                             {{ implode(' · ', array_filter([$s->app_version, $s->build_number, $s->release_version, $s->build_version])) ?: '-' }}
                         </td>
-                        <td style="white-space:nowrap;">{{ $s->testing_date?->format('d M Y') ?? '-' }}</td>
+                        <td style="white-space:nowrap;">{{ $s->testing_date?->locale('id')->translatedFormat('d M Y') ?? '-' }}</td>
                         <td style="white-space:nowrap;text-align:center;">
                             @if ($s->start_time || $s->end_time)
                                 {{ substr((string) $s->start_time, 0, 5) }}–{{ substr((string) $s->end_time, 0, 5) }}
@@ -366,7 +357,7 @@
                             <td>{{ $severityLabels[$bug->severity] ?? $bug->severity }}</td>
                             <td>{{ $priorityLabels[$bug->priority] ?? $bug->priority }}</td>
                             <td>{{ $statusLabels[$bug->status] ?? $bug->status }}</td>
-                            <td style="white-space:nowrap;">{{ $bug->discovered_date?->format('d M Y') ?? '-' }}</td>
+                            <td style="white-space:nowrap;">{{ $bug->discovered_date?->locale('id')->translatedFormat('d M Y') ?? '-' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -381,32 +372,38 @@
 
                 <div class="bug-wrapper">
                     <div style="page-break-inside:avoid;">
-                        <div class="bug-header-box">
+                        <div class="bug-header">
                             <div class="badge-row">
-                                <span class="badge" style="background:#0f172a;color:#ffffff;">{{ $bug->bug_code }}</span>&nbsp;&nbsp;<span class="badge" style="{{ $severityColors[$bug->severity] ?? '' }}">Severity: {{ $severityLabels[$bug->severity] ?? $bug->severity }}</span>&nbsp;&nbsp;<span class="badge" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">Priority: {{ $priorityLabels[$bug->priority] ?? $bug->priority }}</span>&nbsp;&nbsp;<span class="badge" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;">{{ $statusLabels[$bug->status] ?? $bug->status }}</span>
+                                <span class="badge" style="background:#0f172a;color:#ffffff;">{{ $bug->bug_code }}</span>&nbsp;&nbsp;<span class="badge" style="{{ $severityColors[$bug->severity] ?? '' }}">{{ $severityLabels[$bug->severity] ?? $bug->severity }}</span>&nbsp;&nbsp;<span class="badge" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">P: {{ $priorityLabels[$bug->priority] ?? $bug->priority }}</span>&nbsp;&nbsp;<span class="badge" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;">{{ $statusLabels[$bug->status] ?? $bug->status }}</span>
                             </div>
                             <h3>{{ $bug->title }}</h3>
-                            <table class="bug-meta-table">
-                                <tr>
-                                    <td><strong>Aplikasi:</strong> {{ $bug->application?->name ?? ($bug->platform === 'website' ? 'Website' : '-') }}</td>
-                                    <td><strong>Modul:</strong> {{ $bug->module?->name ?? '-' }}</td>
-                                    <td><strong>Session:</strong> <span class="mono">{{ $bug->testSession?->session_code ?? '-' }}</span></td>
-                                    <td><strong>Tanggal:</strong> {{ $bug->discovered_date?->format('d M Y') ?? '-' }}</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Platform:</strong> {{ $platformLabels[$bug->platform] ?? $bug->platform }}</td>
-                                    <td><strong>Env:</strong> {{ $envLabels[$bug->environment] ?? $bug->environment }}</td>
-                                    <td colspan="2">
-                                        <strong>Versi / Build:</strong>
-                                        <span class="mono">{{ implode(' · ', array_filter([$bug->app_version, $bug->build_number, $bug->release_version, $bug->build_version])) ?: '-' }}</span>
-                                    </td>
-                                </tr>
-                            </table>
+                            <div class="muted">
+                                {{ implode(' · ', array_filter([
+                                    $bug->application ? 'Aplikasi: '.$bug->application->name : null,
+                                    'Platform: '.($platformLabels[$bug->platform] ?? $bug->platform),
+                                    'Environment: '.($envLabels[$bug->environment] ?? $bug->environment),
+                                    implode(' / ', array_filter([$bug->app_version, $bug->build_number, $bug->release_version, $bug->build_version]))
+                                        ? 'Versi: '.implode(' / ', array_filter([$bug->app_version, $bug->build_number, $bug->release_version, $bug->build_version]))
+                                        : null,
+                                    $bug->testSession ? 'Session: '.$bug->testSession->session_code : null,
+                                    'Ditemukan: '.($bug->discovered_date?->locale('id')->translatedFormat('d M Y') ?? '-'),
+                                ])) }}
+                            </div>
+
+                            @if ($options['include_device_info'] && ($bug->device_name || $bug->os_name || $bug->browser_name))
+                                <div class="muted">
+                                    Perangkat:
+                                    {{ implode(' · ', array_filter([
+                                        $bug->device_name,
+                                        trim(implode(' ', array_filter([$bug->os_name, $bug->os_version]))),
+                                        trim(implode(' ', array_filter([$bug->browser_name, $bug->browser_version]))),
+                                    ])) }}
+                                </div>
+                            @endif
                         </div>
 
                         @if ($options['include_bug_details'])
                             <div class="section-block">
-                                <div class="section-label">Deskripsi</div>
                                 <p style="font-size:8.2pt;">{!! nl2br(e($bug->description)) !!}</p>
                             </div>
                         @endif
@@ -415,7 +412,7 @@
                     @if ($options['include_bug_details'])
                         @if (!empty($bug->preconditions))
                             <div class="section-block">
-                                <div class="section-label">Preconditions</div>
+                                <div class="card-label">Preconditions:</div>
                                 <p style="font-size:8.2pt;">{!! nl2br(e($bug->preconditions)) !!}</p>
                             </div>
                         @endif
@@ -423,11 +420,11 @@
                         <table class="result-table">
                             <tr>
                                 <td class="result-expected">
-                                    <div class="section-label" style="color:#065f46;">Expected Result</div>
+                                    <div class="card-label" style="color:#065f46;">Expected Result</div>
                                     <p style="margin:0;">{!! nl2br(e($bug->expected_result)) !!}</p>
                                 </td>
                                 <td class="result-actual">
-                                    <div class="section-label" style="color:#991b1b;">Actual Result</div>
+                                    <div class="card-label" style="color:#991b1b;">Actual Result</div>
                                     <p style="margin:0;">{!! nl2br(e($bug->actual_result)) !!}</p>
                                 </td>
                             </tr>
@@ -436,7 +433,7 @@
 
                     @if ($options['include_reproduction_steps'] && $bug->steps->isNotEmpty())
                         <div class="section-block">
-                            <div class="section-label">Langkah Reproduksi</div>
+                            <div class="card-label">Langkah Reproduksi:</div>
                             <ol class="steps-list">
                                 @foreach ($bug->steps as $step)
                                     <li>{{ $step->instruction }}</li>
@@ -447,24 +444,11 @@
 
                     @if ($options['include_initial_analysis'] && ($bug->suspected_area || $bug->suspected_cause))
                         <div class="analysis-box">
-                            <div class="section-label">Analisis Awal QA (Dugaan, bukan root cause terkonfirmasi)</div>
-                            <p style="margin:0;">
-                                <strong>Area:</strong> {{ $bug->suspected_area ? ($areaLabels[$bug->suspected_area] ?? $bug->suspected_area) : '-' }}
-                                @if ($bug->suspected_cause)
-                                    <br><strong>Dugaan Penyebab:</strong> {!! nl2br(e($bug->suspected_cause)) !!}
-                                @endif
-                            </p>
-                        </div>
-                    @endif
-
-                    @if ($options['include_device_info'] && ($bug->device_name || $bug->os_name || $bug->browser_name))
-                        <div class="section-block muted">
-                            <strong>Perangkat &amp; Browser:</strong>
-                            {{ implode(' · ', array_filter([
-                                $bug->device_name,
-                                trim(implode(' ', array_filter([$bug->os_name, $bug->os_version]))),
-                                trim(implode(' ', array_filter([$bug->browser_name, $bug->browser_version]))),
-                            ])) }}
+                            <div class="card-label">Analisis Awal QA (Dugaan):</div>
+                            <p style="margin:0;">{!! nl2br(e(implode(' — ', array_filter([
+                                $bug->suspected_area ? ($areaLabels[$bug->suspected_area] ?? $bug->suspected_area) : null,
+                                $bug->suspected_cause,
+                            ])))) !!}</p>
                         </div>
                     @endif
 
@@ -481,8 +465,6 @@
                             $useThreeCol = $twoPerRow && $evCount === 3 && (!$allWideLandscape || $isLongBug);
                         @endphp
                         <div style="margin-top:4pt;">
-                            <div class="section-label" style="page-break-after:avoid;">Evidence / Screenshots ({{ $evCount }})</div>
-
                             @if (!$twoPerRow || $evCount === 1)
                                 @foreach ($evList as $ev)
                                     @php

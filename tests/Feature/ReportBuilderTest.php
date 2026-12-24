@@ -143,6 +143,36 @@ class ReportBuilderTest extends TestCase
             ->assertJsonPath('bugs.0.bug_code', 'BUG-2026-0001');
     }
 
+    public function test_bugs_are_ordered_by_priority_then_severity(): void
+    {
+        $makeBug = fn (string $code, string $priority, string $severity) => $this->bugInv
+            ->replicate()
+            ->fill(['bug_code' => $code, 'priority' => $priority, 'severity' => $severity])
+            ->save();
+        $makeBug('BUG-2026-0000', 'medium', 'critical');
+        $makeBug('BUG-2026-0003', 'high', 'low');
+
+        $expected = ['BUG-2026-0001', 'BUG-2026-0003', 'BUG-2026-0000'];
+        $filters = ['module_ids' => [$this->modInventory->id]];
+
+        $match = $this->actingAs($this->user)
+            ->postJson('/report-builder/match', $filters)
+            ->assertOk();
+        $preview = $this->actingAs($this->user)
+            ->postJson('/report-builder/preview', [
+                'filters' => $filters,
+                'selection_mode' => 'all',
+                'report_type' => 'individual',
+                'export_format' => 'pdf',
+                'orientation' => 'portrait',
+                'evidence_layout' => 'two_per_row',
+            ])
+            ->assertOk();
+
+        $this->assertSame($expected, $match->json('bugs.*.bug_code'));
+        $this->assertSame($expected, $preview->json('preview.bugs.*.bug_code'));
+    }
+
     public function test_preview_respects_selection_mode_custom_module_order_and_hides_paths(): void
     {
         // All matching with custom module order: Sales BEFORE Inventory

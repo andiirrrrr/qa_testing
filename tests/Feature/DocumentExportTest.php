@@ -260,7 +260,7 @@ class DocumentExportTest extends TestCase
         $this->assertGreaterThan(20000, strlen($content));
 
         // Ensure temp converted images were cleaned up
-        $leftovers = glob(storage_path('app/private/temp/exports/img_*.png')) ?: [];
+        $leftovers = glob(storage_path('app/private/temp/exports/img_*')) ?: [];
         $this->assertCount(0, $leftovers);
 
         // Also test HTTP download endpoint
