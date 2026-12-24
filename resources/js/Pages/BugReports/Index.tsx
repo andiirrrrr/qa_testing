@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from '@/layouts/AppShell';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { SessionOptions } from '@/components/ui/SessionOptions';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Pagination } from '@/components/ui/Pagination';
 import {
@@ -300,11 +301,11 @@ export default function BugReportsIndex({
                             className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
                         >
                             <option value="">Semua Session</option>
-                            {filteredSessions.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                    [{s.session_code}] {s.name}
-                                </option>
-                            ))}
+                            <SessionOptions
+                                sessions={filteredSessions}
+                                modules={modules}
+                                applications={applications}
+                            />
                         </select>
 
                         <select

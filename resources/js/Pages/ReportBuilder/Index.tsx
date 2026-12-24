@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Download, Eye, FileSpreadsheet, FileText, RotateCcw } from 'lucide-react';
 import { AppShell } from '@/layouts/AppShell';
 import { Alert } from '@/components/ui/Alert';
+import { SessionOptions } from '@/components/ui/SessionOptions';
 import { Spinner } from '@/components/ui/Spinner';
 import { ModuleOrderList } from '@/features/reports/ModuleOrderList';
 import { ReportPreview } from '@/features/reports/ReportPreview';
@@ -614,11 +615,11 @@ export default function ReportBuilderIndex({
                                         className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm"
                                     >
                                         <option value="">Semua Session</option>
-                                        {availableSessions.map((s) => (
-                                            <option key={s.id} value={s.id}>
-                                                [{s.session_code}] {s.name}
-                                            </option>
-                                        ))}
+                                        <SessionOptions
+                                            sessions={availableSessions}
+                                            modules={filterOptions.modules}
+                                            applications={filterOptions.applications}
+                                        />
                                     </select>
                                 </div>
 

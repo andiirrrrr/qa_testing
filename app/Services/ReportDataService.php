@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\BugReport;
 use App\Models\Module;
 use App\Models\TestSession;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -37,12 +38,12 @@ class ReportDataService
             ->all();
 
         return [
-            'modules' => Module::query()->orderBy('name')->get(['id', 'name']),
+            'modules' => Module::query()->orderBy('name')->get(['id', 'code', 'name']),
             'applications' => Application::query()->orderBy('name')->get(['id', 'module_id', 'name', 'code']),
             'testSessions' => TestSession::query()
                 ->orderByDesc('testing_date')
                 ->orderByDesc('id')
-                ->get(['id', 'module_id', 'application_id', 'session_code', 'name', 'testing_date']),
+                ->get(['id', 'module_id', 'application_id', 'session_code', 'name', 'testing_date', 'platform']),
             'appVersions' => $appVersions,
             'buildNumbers' => $buildNumbers,
         ];
@@ -210,7 +211,7 @@ class ReportDataService
         $dates = $orderedBugs
             ->pluck('discovered_date')
             ->filter()
-            ->map(fn ($d) => $d instanceof \Carbon\CarbonInterface ? $d->format('Y-m-d') : (string) $d)
+            ->map(fn ($d) => $d instanceof CarbonInterface ? $d->format('Y-m-d') : (string) $d)
             ->sort()
             ->values();
 
@@ -273,6 +274,7 @@ class ReportDataService
     {
         $payload['evidences'] = array_map(function (array $ev): array {
             unset($ev['file_path']);
+
             return $ev;
         }, $payload['evidences']);
 

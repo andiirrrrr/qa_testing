@@ -13,6 +13,7 @@ use App\Services\SettingsService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -93,17 +94,18 @@ class BugReportController extends Controller
 
         $bugReports->getCollection()->transform(function (BugReport $bug) use ($evidenceCounts): BugReport {
             $bug->setAttribute('evidences_count', (int) ($evidenceCounts[$bug->id] ?? 0));
+
             return $bug;
         });
 
         return Inertia::render('BugReports/Index', [
             'bugReports' => $bugReports,
-            'modules' => Module::query()->orderBy('name')->get(['id', 'name']),
+            'modules' => Module::query()->orderBy('name')->get(['id', 'code', 'name']),
             'applications' => Application::query()->orderBy('name')->get(['id', 'module_id', 'name', 'code']),
             'testSessions' => TestSession::query()
                 ->orderByDesc('testing_date')
                 ->orderByDesc('id')
-                ->get(['id', 'module_id', 'application_id', 'session_code', 'name']),
+                ->get(['id', 'module_id', 'application_id', 'session_code', 'name', 'platform']),
             'filters' => [
                 'search' => $search,
                 'module_id' => $moduleId > 0 ? (string) $moduleId : '',
@@ -319,7 +321,7 @@ class BugReportController extends Controller
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, TestSession>
+     * @return Collection<int, TestSession>
      */
     private function sessionOptions()
     {

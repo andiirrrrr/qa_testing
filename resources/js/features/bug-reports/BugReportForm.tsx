@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import { Info } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
+import { SessionOptions } from '@/components/ui/SessionOptions';
 import {
     BugStepBuilder,
     createStepUid,
@@ -46,6 +47,25 @@ function todayIso(): string {
     return `${y}-${m}-${d}`;
 }
 
+/** Application choice for sessions without an application; `''` means nothing is chosen yet. */
+const WEBSITE = 'website';
+
+function applicationChoice(applicationId: number | null): string {
+    return applicationId ? String(applicationId) : WEBSITE;
+}
+
+function sessionsFor(
+    sessions: TestSessionOption[],
+    moduleId: string,
+    applicationId: string,
+): TestSessionOption[] {
+    return sessions.filter(
+        (s) =>
+            String(s.module_id) === moduleId &&
+            applicationChoice(s.application_id) === applicationId,
+    );
+}
+
 export function BugReportForm({
     bugReport,
     modules,
@@ -70,25 +90,21 @@ export function BugReportForm({
     const initialAppsInModule = applications.filter(
         (a) => String(a.module_id) === initialModuleId,
     );
+    const initialDefaultSession = testSessions.find((s) => s.id === defaultTestSessionId);
     const initialApplicationId = bugReport
-        ? bugReport.application_id
-            ? String(bugReport.application_id)
-            : ''
+        ? applicationChoice(bugReport.application_id)
         : defaultApplicationId &&
             initialAppsInModule.some((a) => a.id === defaultApplicationId)
           ? String(defaultApplicationId)
-          : defaultTestSessionId
-            ? (() => {
-                  const s = testSessions.find((x) => x.id === defaultTestSessionId);
-                  return s?.application_id ? String(s.application_id) : '';
-              })()
+          : initialDefaultSession
+            ? applicationChoice(initialDefaultSession.application_id)
             : '';
 
-    const initialSessionsInScope = testSessions.filter((s) => {
-        if (String(s.module_id) !== initialModuleId) return false;
-        if (initialApplicationId) return String(s.application_id) === initialApplicationId;
-        return true;
-    });
+    const initialSessionsInScope = sessionsFor(
+        testSessions,
+        initialModuleId,
+        initialApplicationId,
+    );
     const initialSessionId = bugReport
         ? String(bugReport.test_session_id)
         : defaultTestSessionId &&
@@ -178,14 +194,10 @@ export function BugReportForm({
         return applications.filter((a) => String(a.module_id) === data.module_id);
     }, [applications, data.module_id]);
 
-    const availableSessions = useMemo(() => {
-        if (!data.module_id) return [];
-        const inModule = testSessions.filter((s) => String(s.module_id) === data.module_id);
-        if (data.application_id) {
-            return inModule.filter((s) => String(s.application_id) === data.application_id);
-        }
-        return inModule;
-    }, [testSessions, data.module_id, data.application_id]);
+    const availableSessions = useMemo(
+        () => sessionsFor(testSessions, data.module_id, data.application_id),
+        [testSessions, data.module_id, data.application_id],
+    );
 
     const selectedSession = useMemo(
         () => testSessions.find((s) => String(s.id) === data.test_session_id) ?? null,
@@ -221,27 +233,16 @@ export function BugReportForm({
     }
 
     function handleModuleChange(newModuleId: string) {
-        const nextSessions = newModuleId
-            ? testSessions.filter((s) => String(s.module_id) === newModuleId)
-            : [];
-        const firstSession = nextSessions[0];
-        const nextAppId = firstSession?.application_id ? String(firstSession.application_id) : '';
-
         setData((prev) => ({
             ...prev,
             module_id: newModuleId,
-            application_id: nextAppId,
-            test_session_id: firstSession ? String(firstSession.id) : '',
-            ...applySessionContext(prev, firstSession),
+            application_id: '',
+            test_session_id: '',
         }));
     }
 
     function handleApplicationChange(newAppId: string) {
-        const inModule = testSessions.filter((s) => String(s.module_id) === data.module_id);
-        const nextSessions = newAppId
-            ? inModule.filter((s) => String(s.application_id) === newAppId)
-            : inModule.filter((s) => s.application_id === null);
-        const firstSession = nextSessions[0];
+        const firstSession = sessionsFor(testSessions, data.module_id, newAppId)[0];
 
         setData((prev) => ({
             ...prev,
@@ -257,9 +258,9 @@ export function BugReportForm({
         setData((prev) => ({
             ...prev,
             test_session_id: newSessionId,
-            application_id: nextSession?.application_id
-                ? String(nextSession.application_id)
-                : '',
+            application_id: nextSession
+                ? applicationChoice(nextSession.application_id)
+                : prev.application_id,
             ...applySessionContext(prev, nextSession),
         }));
     }
@@ -293,6 +294,7 @@ export function BugReportForm({
         e.preventDefault();
         transform((formData) => ({
             ...formData,
+            application_id: formData.application_id === WEBSITE ? '' : formData.application_id,
             steps: steps
                 .map((s) => ({ instruction: s.instruction.trim() }))
                 .filter((s) => s.instruction !== ''),
@@ -354,10 +356,7 @@ export function BugReportForm({
                             htmlFor="bug-application"
                             className="block text-sm font-medium text-slate-700"
                         >
-                            Aplikasi{' '}
-                            <span className="text-xs font-normal text-slate-400">
-                                (opsional / Website)
-                            </span>
+                            Aplikasi <span className="text-red-500">*</span>
                         </label>
                         <select
                             id="bug-application"
@@ -370,15 +369,21 @@ export function BugReportForm({
                                     : 'border-slate-300 focus:border-brand-500 focus:ring-brand-100'
                             }`}
                         >
-                            <option value="">Website (Tanpa Aplikasi)</option>
+                            <option value="">Pilih aplikasi...</option>
+                            <option value={WEBSITE}>Website (Tanpa Aplikasi)</option>
                             {availableApplications.map((app) => (
                                 <option key={app.id} value={app.id}>
                                     {app.code ? `[${app.code}] ${app.name}` : app.name}
                                 </option>
                             ))}
                         </select>
-                        {errors.application_id && (
+                        {errors.application_id ? (
                             <p className="mt-1 text-xs text-red-600">{errors.application_id}</p>
+                        ) : (
+                            errors.test_session_id &&
+                            !data.application_id && (
+                                <p className="mt-1 text-xs text-red-600">Aplikasi wajib dipilih.</p>
+                            )
                         )}
                     </div>
 
@@ -401,15 +406,19 @@ export function BugReportForm({
                             }`}
                         >
                             <option value="">
-                                {availableSessions.length === 0
-                                    ? 'Belum ada session di modul ini'
-                                    : 'Pilih test session...'}
+                                {!data.application_id
+                                    ? 'Pilih aplikasi dahulu'
+                                    : availableSessions.length > 0
+                                      ? 'Pilih test session...'
+                                      : data.application_id === WEBSITE
+                                        ? 'Belum ada session website di modul ini'
+                                        : 'Belum ada session untuk aplikasi ini'}
                             </option>
-                            {availableSessions.map((session) => (
-                                <option key={session.id} value={session.id}>
-                                    [{session.session_code}] {session.name}
-                                </option>
-                            ))}
+                            <SessionOptions
+                                sessions={availableSessions}
+                                modules={modules}
+                                applications={applications}
+                            />
                         </select>
                         {errors.test_session_id && (
                             <p className="mt-1 text-xs text-red-600">{errors.test_session_id}</p>
